@@ -45,8 +45,9 @@ class ChatInterface(QMainWindow):
         self.chat_layout = QVBoxLayout()
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         ai_intro = """
-Welcome to AirplaneMode AI\n
-A tool to analyze your data privately using AI.\n
+Welcome to AirplaneMode AI: 
+A tool to analyze your data privately\n\n
+Describe changes you want to make to your data.
 Upload your data to begin.
 """
         self.ai_response(ai_intro)
@@ -114,11 +115,11 @@ Upload your data to begin.
         central_widget.setLayout(self.main_layout)
         #"Write the result of the Python code to a DataFrame and export it as a csv called doData_Output.csv. "
 
-        self.system_prompt = ("""You are a Python expert. 
+        self.system_prompt = """You are a Python expert. 
             The user needs your help analyzing their data.
             Write Python code to help the user better understand their data.
             Write simple code to change the dataset based on your best understanding of the users request.
-            Be sure to check the column header names to match the spelling exactly.
+            Be sure to check the column header names to match the spelling exactly in the code you generate.
             The dataset is located in a file named 'input_file.csv'.
             Follow these instructions carefully: 
             1. Read 'input_file.csv' into a pandas DataFrame named `data`.
@@ -127,7 +128,7 @@ Upload your data to begin.
             5. Exclude print statements as the user needs their output as a DataFrame.
             6. Force any kind of data type validation.             
             """
-        )
+        
 
         self.data1 = None
         self.data1_col = None
@@ -135,7 +136,13 @@ Upload your data to begin.
         self.data1_result = None
         self.data1_filepath = None
         self.client = model.build_client()
-        self.message_history = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template(self.system_prompt)])
+        #self.message_history = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template(self.system_prompt)])
+        self.message_history = [{
+          "role": "system",
+          "content": self.system_prompt
+
+        }]
+        
         self.docsplits = None
         self.embeddings = None
         self.llm = None
@@ -436,7 +443,8 @@ Upload your data to begin.
                 self.llm = model.build_llm_cpp()
                 self.markdown_df = self.data1_trunc.to_markdown()
                 print(self.markdown_df)
-                if not check_machine_competence():
+                #if not check_machine_competence():
+                if True:
                     print("No RAG")
                     isSuggestion_success = False
                     trycount = 3
@@ -457,7 +465,10 @@ Upload your data to begin.
                 if not isSuggestion_success:
                     suggestions = ['Calculate the difference between dates', 
                                 'Filter your dataset to based on complicated requirements',
-                                'Discover relationships between different columns']
+                                'Discover relationships between different columns',
+                                'Create graphs and plots',
+                                'Group data together and perform calculations',
+                                'Add, remove, or modify text']
                 self.display_data_preview(data)
                 self.display_suggestion_buttons(suggestions)
                 self.psudo_type("Nice Data! Here are some suggestions of what kind of analysis you can do.")
@@ -721,7 +732,6 @@ Upload your data to begin.
             print(output_path)
             self.data1_result = pd.read_csv(output_path, on_bad_lines='skip')
             self.rerun = True
-            print('Rerun is True')
             self.message_history = ChatPromptTemplate.from_messages([SystemMessage(content=self.system_prompt)])
             self.display_result_data(self.data1_result)
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 

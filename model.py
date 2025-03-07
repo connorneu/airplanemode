@@ -133,11 +133,21 @@ def run_model_with_retreiver(user_input, llm, retriever, message_history, myui):
     return message_history, code
 
 
-def reset_prompt_history():
+def reset_prompt_history_F():
     message_history = ChatPromptTemplate.from_messages([SystemMessage(content=SYS_INSTRUCTIONS)])
     message_history.append(SystemMessagePromptTemplate.from_template("This is the DataFrame the user is analyzing: {dataset}"))
     message_history.append(HumanMessagePromptTemplate.from_template("{input_task}"))
     return message_history
+
+
+def reset_prompt_history():
+    message_history = [{
+        "role": "system",
+        "content": SYS_INSTRUCTIONS
+
+    }]
+    message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {dataset}")
+    message_history = update_messages(message_history, 'user', "{input_task}")
 
 
 def update_prompt_with_history(message_history):
@@ -149,6 +159,11 @@ def update_prompt_with_history(message_history):
     message_history.append(SystemMessagePromptTemplate.from_template("This is the DataFrame the user is analyzing: {dataset}"))
     message_history.append(HumanMessagePromptTemplate.from_template("{input_task}"))
     #return ChatPromptTemplate.from_messages(prompt_messages)
+    return message_history
+
+
+def update_messages(message_history, role, message):
+    message_history.append({"role": role, "content": message})
     return message_history
 
 
@@ -181,7 +196,7 @@ def change_prompt_to_affirmative(prompt, llm):
     print("inouttas")
     print(prompt)
     prompt_template = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template("""Rephrase the question so that it is a query.
-Question: {prompt}""")])
+    Question: {prompt}""")])
     print("REALTALK")
     s = prompt_template.format(prompt=prompt)
     print(s)
@@ -205,7 +220,9 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     input_path = user_input['import_file']
     input_task = user_input['user_input']
     output_path = user_input['output_path']
-    message_history = update_prompt_with_history(message_history)   
+    #message_history = update_prompt_with_history(message_history)   
+    message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {dataset}")
+    message_history = update_messages(message_history, 'user', "{input_task}")
     solved = False
     print("Starting message history")
     print(message_history)
@@ -222,7 +239,10 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         timetotal = time.time()
         print("isSolved:", solved)
         firststart = time.time()
-        calculate_history_length(message_history, markdown_df, input_task)
+        #calculate_history_length(message_history, markdown_df, input_task)
+        print('message before invoke')
+        print(message_history)
+        
         chain = message_history | llm
         if eval_attempts > 0:
             response = chain.invoke({"dataset": markdown_df, "input_task": input_task, "code": code})
@@ -230,8 +250,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
             response = chain.invoke({"dataset": markdown_df, "input_task": input_task}) 
         print("Response:")
         print(response)
-        message_history.append(AIMessage(content=response))
-        first_response_time = time.time() - firststart
+        #message_history.append(AIMessage(content=response))
+        message_history = update_messages(message_history, 'assistant', response)
         print("---First Response Time %s seconds ---" % (time.time() - firststart))
         code = extract_python_only(response)
         code = update_paths(code, input_path, output_path)
@@ -267,7 +287,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         explanation = 'I was unable to process your request. Please rephrase your question and try again.'        
     else:
         print('run mode complete.')
-        explanation = 'Here\'s your data so far.'
+        explanation = 'Your changes have been applied to your data.'
         if gui.check_machine_competence():
             explanation = generate_description(code, llm)
     return message_history, code, markdown_df, explanation
@@ -279,6 +299,7 @@ def force_plot_show(code):
             if 'plt.show()' not in code:
                 print('force plotly shoiw')
                 print(code)
+                code += '\n' + "style.use('ggplot')" + '\n'
                 code += '\n' + 'plt.show()' + '\n'
                 print('after force')
                 print(code)
@@ -292,6 +313,7 @@ def check_output_exists(outpath):
 
 
 def generate_description(code, llm):
+    # set max tokens... halicinated and printed all the code
     prompt_template = PromptTemplate.from_template("""Describe what this code does in 10 words or less. Ignore file importing, 
                                                    exporting, exception handling, and general code structure. Just tell me what
                                                    this codes main purpose is. Also, phrase your statement as if you did it. For
@@ -658,8 +680,9 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         error_message = 'The code generated this error: \n' + str(trace)
         print("ERROR MESSAGE:")
         print(error_message)
-        error_prompt = HumanMessagePromptTemplate.from_template(error_message)
-        message_history.append(error_prompt)
+        #error_prompt = HumanMessagePromptTemplate.from_template(error_message)
+        #message_history.append(error_prompt)
+        message_history = update_messages(message_history, "user", error_message)
         return eval_attempts, message_history
         #if eval_attempts > 2:
         #    print("Failed 3 times. Restarting Process.")
