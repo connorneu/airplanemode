@@ -162,7 +162,9 @@ def update_prompt_with_history(message_history):
     return message_history
 
 
-def update_messages(message_history, role, message):
+def update_messages(message_history, role, message, user_param=None):
+    if user_param:
+        message = message.format(user_param)
     message_history.append({"role": role, "content": message})
     return message_history
 
@@ -221,8 +223,9 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     input_task = user_input['user_input']
     output_path = user_input['output_path']
     #message_history = update_prompt_with_history(message_history)   
-    message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {dataset}")
-    message_history = update_messages(message_history, 'user', "{input_task}")
+    #message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {}", markdown_df)
+    message_history = update_messages(message_history, 'system', "{}", markdown_df)
+    message_history = update_messages(message_history, 'user', "{}", input_task)
     solved = False
     print("Starting message history")
     print(message_history)
@@ -240,14 +243,17 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         print("isSolved:", solved)
         firststart = time.time()
         #calculate_history_length(message_history, markdown_df, input_task)
-        print('message before invoke')
+        print('MEssages')
         print(message_history)
         
-        chain = message_history | llm
-        if eval_attempts > 0:
-            response = chain.invoke({"dataset": markdown_df, "input_task": input_task, "code": code})
-        else:     
-            response = chain.invoke({"dataset": markdown_df, "input_task": input_task}) 
+        #chain = message_history | llm
+        #if eval_attempts > 0:
+        #    response = chain.invoke({"dataset": markdown_df, "input_task": input_task, "code": code})
+        #else:     
+        #    response = chain.invoke({"dataset": markdown_df, "input_task": input_task}) 
+
+        response = llm.create_chat_completion(messages=message_history)
+
         print("Response:")
         print(response)
         #message_history.append(AIMessage(content=response))
@@ -718,13 +724,15 @@ def load_model():
     llm = Llama.from_pretrained(
         #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
         #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
-        #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
-        #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
-        repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
-        filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
+        repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
+        filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
+        #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
+        #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
         local_dir=download_dir,
         n_ctx=4096,
         n_batch=4096,
+        n_ubatch=4096,
+        temperature=1,
         verbose=False
     )
     print('model downloaded')
