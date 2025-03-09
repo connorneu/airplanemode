@@ -224,7 +224,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     output_path = user_input['output_path']
     #message_history = update_prompt_with_history(message_history)   
     #message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {}", markdown_df)
-    message_history = update_messages(message_history, 'system', "{}", markdown_df)
+    message_history = update_messages(message_history, 'user', "{}", markdown_df)
     message_history = update_messages(message_history, 'user', "{}", input_task)
     solved = False
     print("Starting message history")
@@ -253,31 +253,32 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         #    response = chain.invoke({"dataset": markdown_df, "input_task": input_task}) 
 
         response = llm.create_chat_completion(messages=message_history)
-
+        print("---First Response Time %s seconds ---" % (time.time() - firststart))
         print("Response:")
         print(response)
+        response_code = response['choices'][0]['message']['content']
+        print("response code")
+        print(response_code)
         #message_history.append(AIMessage(content=response))
-        message_history = update_messages(message_history, 'assistant', response)
-        print("---First Response Time %s seconds ---" % (time.time() - firststart))
-        code = extract_python_only(response)
+        message_history = update_messages(message_history, 'assistant', response_code)
+        
+        code = extract_python_only(response_code)
         code = update_paths(code, input_path, output_path)
         #code = remove_elem(code, '#')
         #code = remove_elem(code, 'input(', isreplace=True)
-        timeanal = time.time()
         #if False:
         #if gui.check_machine_competence():
         #    code, message_history = analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path)
-        print("---Anal Time %s seconds ---" % (time.time() - timeanal))
-        #code = find_print_line_commas(code)
-        #code = replace_prints(code)
+        code = find_print_line_commas(code)
+        code = replace_prints(code)
         code = remove_main(code)
         code = force_plot_show(code)
         timeeval = time.time()
         eval_attempts, message_history = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
         print("---Eval Time %s seconds ---" % (time.time() - timeeval))
         print("RUN MODEL EVAL:", eval_attempts)
-        #if False:
-        if not check_output_exists(output_path):
+        if False:
+        #if not check_output_exists(output_path):
             print('No result file exists.')
             eval_attempts += 1
             print("No file evals:", eval_attempts)

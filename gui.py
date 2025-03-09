@@ -117,16 +117,16 @@ Upload your data to begin.
 
         self.system_prompt = """You are a Python expert. 
             The user needs your help analyzing their data.
-            Write Python code to help the user better understand their data.
-            Write simple code to change the dataset based on your best understanding of the users request.
+            Write simple Python code to change the dataset based on your best understanding of the users request.
             Be sure to check the column header names to match the spelling exactly in the code you generate.
             The dataset is located in a file named 'input_file.csv'.
             Follow these instructions carefully: 
             1. Read 'input_file.csv' into a pandas DataFrame named `data`.
-            3. Save the final output DataFrame as 'doData_Output.csv'.
-            4. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
-            5. Exclude print statements as the user needs their output as a DataFrame.
-            6. Force any kind of data type validation.             
+            2. Save the final output DataFrame as 'doData_Output.csv'.
+            3. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
+            4. Exclude print statements as the user needs their output as a DataFrame.
+            5. Force any kind of data type validation.             
+            6. Only output Python code.
             """
         
 
@@ -138,7 +138,7 @@ Upload your data to begin.
         self.client = model.build_client()
         #self.message_history = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template(self.system_prompt)])
         self.message_history = [{
-          "role": "system",
+          "role": "user",
           "content": self.system_prompt
 
         }]
