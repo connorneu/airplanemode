@@ -127,6 +127,7 @@ Upload your data to begin.
             4. Exclude print statements as the user needs their output as a DataFrame.
             5. Force any kind of data type validation.             
             6. Only output Python code.
+            7. Print one sentence describing what has been done.
             """
         
 
@@ -194,7 +195,6 @@ Upload your data to begin.
         #self.chat_layout.addStretch()
         
 
-
     # update text for psudo typing
     def update_text(self):
         if not self.text:
@@ -222,6 +222,7 @@ Upload your data to begin.
         # Accept drag event if it contains files
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
+
 
     def dropEvent(self, event):
         # Handle file drop
@@ -730,10 +731,14 @@ Upload your data to begin.
         try:
             print("RESULT PATH")
             print(output_path)
-            self.data1_result = pd.read_csv(output_path, on_bad_lines='skip')
-            self.rerun = True
-            self.message_history = ChatPromptTemplate.from_messages([SystemMessage(content=self.system_prompt)])
+            try:
+                self.data1_result = pd.read_csv(output_path, on_bad_lines='skip')                
+            except:
+                self.data1_result = self.data1
             self.display_result_data(self.data1_result)
+            self.rerun = True
+            #self.message_history = ChatPromptTemplate.from_messages([SystemMessage(content=self.system_prompt)])
+            self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt)
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
             self.psudo_type(explanation)           
         except Exception as e:

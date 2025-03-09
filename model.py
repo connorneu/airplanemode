@@ -37,19 +37,35 @@ ui = None
 llm_g = None
 retriever = None
 message_history_g = None
-# CHANGE RPMPT BACK TO COMMENTEDF OUT THIS ONE IS NT WORKIONGGIT
+
 SYS_INSTRUCTIONS = ("""You are a Python expert. 
-            Write Python code to alter the dataset provided based on the user's statement.
-            Be sure to check the column header names to match the spelling exactly.
+            The user needs your help analyzing their data.
+            Write simple Python code to change the dataset based on your best understanding of the users request.
+            Be sure to check the column header names to match the spelling exactly in the code you generate.
             The dataset is located in a file named 'input_file.csv'.
             Follow these instructions carefully: 
             1. Read 'input_file.csv' into a pandas DataFrame named `data`.
-            2. Create code that will generate a dataset which answers the users input statement with as much insight as possible.
-            3. Save the final output DataFrame as 'doData_Output.csv'.
-            4. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
-            5. If the user is asking a question, include the response in the output file instead of writing a print statement.             
-            Remember: Keep the code simple. The user needs scripts that will execute correctly on the first try."""
+            2. Save the final output DataFrame as 'doData_Output.csv'.
+            3. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
+            4. Exclude print statements as the user needs their output as a DataFrame.
+            5. Force any kind of data type validation.             
+            6. Only output Python code.
+            7. Print one sentence describing what has been done."""
         )
+
+#SYS_INSTRUCTIONS = ("""You are a Python expert. 
+#            Write Python code to alter the dataset provided based on the user's statement.
+#            Be sure to check the column header names to match the spelling exactly.
+#            The dataset is located in a file named 'input_file.csv'.
+#            Follow these instructions carefully: 
+#            1. Read 'input_file.csv' into a pandas DataFrame named `data`.
+#            2. Create code that will generate a dataset which answers the users input statement with as much insight as possible.
+#            3. Save the final output DataFrame as 'doData_Output.csv'.
+#            4. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
+#            5. If the user is asking a question, include the response in the output file instead of writing a print statement.             
+#            Remember: Keep the code simple. The user needs scripts that will execute correctly on the first try."""
+#        )
+
 #("""You are a Python expert. 
 #            Write Python code to do what the user asks.
 #            Be sure to check the column header names to match the spelling exactly {column_headers}
@@ -142,12 +158,12 @@ def reset_prompt_history_F():
 
 def reset_prompt_history():
     message_history = [{
-        "role": "system",
+        "role": "user",
         "content": SYS_INSTRUCTIONS
 
     }]
-    message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {dataset}")
-    message_history = update_messages(message_history, 'user', "{input_task}")
+    message_history = update_messages(message_history, 'user', "{}", markdown_df)
+    message_history = update_messages(message_history, 'user', "{}", input_task)
 
 
 def update_prompt_with_history(message_history):
@@ -210,20 +226,13 @@ def change_prompt_to_affirmative(prompt, llm):
 
 
 def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_attempts = 0):
-
-    #import langchain
-    #langchain.debug = True 
-
     print("MARKDOWNDF")
     print(markdown_df)
-
     global ui
     ui = ui_g
     input_path = user_input['import_file']
     input_task = user_input['user_input']
     output_path = user_input['output_path']
-    #message_history = update_prompt_with_history(message_history)   
-    #message_history = update_messages(message_history, 'system', "This is the DataFrame the user is analyzing: {}", markdown_df)
     message_history = update_messages(message_history, 'user', "{}", markdown_df)
     message_history = update_messages(message_history, 'user', "{}", input_task)
     solved = False
@@ -235,8 +244,6 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     output_path = escape_filepath(output_path)
     print('Input path escaped:', input_path)
     print('Output path escaped:', output_path)
-    #input_task = change_prompt_to_affirmative(input_task, llm)
-
     while not solved and eval_attempts < 10:
         print("starting")
         timetotal = time.time()
@@ -245,13 +252,6 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         #calculate_history_length(message_history, markdown_df, input_task)
         print('MEssages')
         print(message_history)
-        
-        #chain = message_history | llm
-        #if eval_attempts > 0:
-        #    response = chain.invoke({"dataset": markdown_df, "input_task": input_task, "code": code})
-        #else:     
-        #    response = chain.invoke({"dataset": markdown_df, "input_task": input_task}) 
-
         response = llm.create_chat_completion(messages=message_history)
         print("---First Response Time %s seconds ---" % (time.time() - firststart))
         print("Response:")
@@ -259,9 +259,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         response_code = response['choices'][0]['message']['content']
         print("response code")
         print(response_code)
-        #message_history.append(AIMessage(content=response))
         message_history = update_messages(message_history, 'assistant', response_code)
-        
         code = extract_python_only(response_code)
         code = update_paths(code, input_path, output_path)
         #code = remove_elem(code, '#')
@@ -273,21 +271,18 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         code = replace_prints(code)
         code = remove_main(code)
         code = force_plot_show(code)
-        timeeval = time.time()
-        eval_attempts, message_history = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
-        print("---Eval Time %s seconds ---" % (time.time() - timeeval))
+        eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
         print("RUN MODEL EVAL:", eval_attempts)
-        if False:
+        print("DiditRun?", isRan)
         #if not check_output_exists(output_path):
-            print('No result file exists.')
-            eval_attempts += 1
-            print("No file evals:", eval_attempts)
-            message_history = reset_prompt_history()
-            print('messaghistery')
-            print(message_history)
-        else:
+        if isRan:
             print('SOLVED.')
             solved = True
+        else:
+            print('Evaluation failed.')
+            eval_attempts += 1
+            print("eval attempts:", eval_attempts)
+            message_history = reset_prompt_history(markdown_df, input_task)
         print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
     if not solved:
         print("Yo Filed.")
@@ -295,8 +290,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     else:
         print('run mode complete.')
         explanation = 'Your changes have been applied to your data.'
-        if gui.check_machine_competence():
-            explanation = generate_description(code, llm)
+        #if gui.check_machine_competence():
+        #   explanation = generate_description(code, llm)
     return message_history, code, markdown_df, explanation
 
 
@@ -594,7 +589,7 @@ def replace_print_commas(s):
 
 
 def replace_prints(code):
-    code = code.replace('print(', 'ui.ai_response(')
+    code = code.replace('print(', 'ui.ai_response(') #
     return code
 
 
@@ -664,6 +659,7 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
     global ui
     print("INPOUT", input_path)
     print("OUTPOOT", output_path)
+    isRan = False
     try:         
         #if not input_path in code:
         code = add_back_input_path(code, input_path)
@@ -673,7 +669,8 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         print(code)      
         exec(code, None, globals())
         print('Code execution complete.')
-        return eval_attempts, message_history
+        isRan = True
+        return eval_attempts, message_history, isRan
     except Exception as e:
         print("CODE FAILURE")
         eval_attempts += 1
@@ -687,17 +684,9 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         error_message = 'The code generated this error: \n' + str(trace)
         print("ERROR MESSAGE:")
         print(error_message)
-        #error_prompt = HumanMessagePromptTemplate.from_template(error_message)
-        #message_history.append(error_prompt)
         message_history = update_messages(message_history, "user", error_message)
-        return eval_attempts, message_history
-        #if eval_attempts > 2:
-        #    print("Failed 3 times. Restarting Process.")
-        #    message_history = [SystemMessage(content=SYS_INSTRUCTIONS)]
-        #    run_model(input_task, llm, message_history, markdown_df, eval_attempts = -1)
-        #else:
-        #    rerun_after_error(code, exc_obj, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
-
+        return eval_attempts, message_history, isRan
+       
 
 def chunck_data(data):
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
@@ -725,10 +714,10 @@ def load_model():
     llm = Llama.from_pretrained(
         #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
         #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
-        repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
-        filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
-        #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
-        #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
+        #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
+        #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
+        repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
+        filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
         local_dir=download_dir,
         n_ctx=4096,
         n_batch=4096,
