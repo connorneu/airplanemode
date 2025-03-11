@@ -49,8 +49,7 @@ SYS_INSTRUCTIONS = ("""You are a Python expert.
             3. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
             4. Exclude print statements as the user needs their output as a DataFrame.
             5. Force any kind of data type validation.             
-            6. Only output Python code.
-            7. Print one sentence describing what has been done."""
+            6. Only output Python code."""
         )
 
 #SYS_INSTRUCTIONS = ("""You are a Python expert. 
@@ -267,8 +266,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         #if False:
         #if gui.check_machine_competence():
         #    code, message_history = analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path)
-        code = find_print_line_commas(code)
-        code = replace_prints(code)
+        #code = find_print_line_commas(code)
+        #code = replace_prints(code)
         code = remove_main(code)
         code = force_plot_show(code)
         eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
@@ -716,12 +715,17 @@ def load_model():
         #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
         #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
         #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
-        repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
-        filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
+        repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
+        #filename="Llama-3.2-1B-Instruct-IQ3_M.gguf",
+        filename="Llama-3.2-1B-Instruct-Q8_0.gguf",
+
+        #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
+        #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
         local_dir=download_dir,
         n_ctx=4096,
         n_batch=4096,
         n_ubatch=4096,
+        n_threads=18,
         temperature=1,
         verbose=False
     )

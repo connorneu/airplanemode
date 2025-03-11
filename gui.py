@@ -126,8 +126,7 @@ Upload your data to begin.
             3. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
             4. Exclude print statements as the user needs their output as a DataFrame.
             5. Force any kind of data type validation.             
-            6. Only output Python code.
-            7. Print one sentence describing what has been done.
+            6. Only output Python code.            
             """
         
 
