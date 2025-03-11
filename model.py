@@ -155,7 +155,7 @@ def reset_prompt_history_F():
     return message_history
 
 
-def reset_prompt_history():
+def reset_prompt_history(markdown_df, input_task):
     message_history = [{
         "role": "user",
         "content": SYS_INSTRUCTIONS
@@ -251,7 +251,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         #calculate_history_length(message_history, markdown_df, input_task)
         print('MEssages')
         print(message_history)
-        response = llm.create_chat_completion(messages=message_history)
+        response = llm.create_chat_completion(messages=message_history, temperature=1)
         print("---First Response Time %s seconds ---" % (time.time() - firststart))
         print("Response:")
         print(response)
@@ -725,8 +725,7 @@ def load_model():
         n_ctx=4096,
         n_batch=4096,
         n_ubatch=4096,
-        n_threads=18,
-        temperature=1,
+        #temperature=1,
         verbose=False
     )
     print('model downloaded')
