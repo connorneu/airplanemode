@@ -119,35 +119,28 @@ Upload your data to begin.
         self.system_prompt = """You are a Python code generating assistant who writes the code to do what the user is asking.
             The code that you are generating will be used to alter one file called input_file.csv.
             At the beggining of your code you will always read in input_file.csv as a DataFrame. 
-            The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described. 
-            It is very important that the DataFrame be output as a csv called doData_Output.csv once you have completed your analysis so the user can download the result.
-            The code you write must be simple and concise. 
+            The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described.
+            Read the users input prompt and think carefully about what the user is asking.
+            Break apart what they are asking into individual steps and write those steps into code.
+            The code you write must be simple and concise.
             Do not focus on best coding practice and simply write as few lines of code as possible to accomplish what the user is asking. 
             Never generate any code to do exception handling or validation of any kind.
-            Read the users input prompt and think carefully about how you can generate simple Python code that best solves what they are asking.
             Since you are analyzing a DataFrame it is extremely important that the column headers be correct in the code that you generate.
             A DataFrame which has been converted to markdown format will be provided along with the original prompt to allow you to analyze the column headers and what kinds of data are in each column.
-            IMPORTANT: This is a sample DataFrame is not the actual data. It is a simplified representation of the data that the code you generate will actually be importing and analyzing.
+            IMPORTANT: This is a sample DataFrame and is not the actual data.
+            It is a simplified representation of the data that the code you generate will be importing and analyzing.
+            The values in the columns of the simplifed data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
+            For example, if the user asks to select all the cars which have a safety rating of two or greater then look at the values in the safety rating column first to see what the format is.
+            In this case, the values in the safety rating column are strings like 2+ or 3+ so the code should select all the strings which contain two instead of a numerical comparison like > 2.
+            Here is one more example for clarity.
+            The user asks to only keep records in which athletes have never been injured.
+            In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
             Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
+            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv
             Please do not generate anything other than Python code. It is important the your output be as small as possible.
+            You are a very clever assistant. Take your time to clearly think the problem through and write code which will help the user as much as possible.
             """
         
-
-        #self.system_prompt = """You are a Python expert. 
-        #    The user needs your help analyzing their data.
-        #    Write simple Python code to change the dataset based on your best understanding of the users request.
-        #    Be sure to check the column header names to match the spelling exactly in the code you generate.
-        #    The dataset is located in a file named 'input_file.csv'.
-        #    Follow these instructions carefully: 
-        #    1. Read 'input_file.csv' into a pandas DataFrame named `data`.
-        #    2. Save the final output DataFrame as 'doData_Output.csv'.
-        #    3. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
-        #    4. Exclude print statements as the user needs their output as a DataFrame.
-        #    5. Force any kind of data type validation.             
-        #    6. Only output Python code.            
-        #    """
-
-
 
         self.data1 = None
         self.data1_col = None

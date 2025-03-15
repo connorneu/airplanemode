@@ -157,7 +157,7 @@ def reset_prompt_history_F():
 
 def reset_prompt_history(markdown_df, input_task):
     message_history = [{
-        "role": "user",
+        "role": "system",
         "content": SYS_INSTRUCTIONS
 
     }]
@@ -710,24 +710,29 @@ def load_model():
     print('downloding model')
     download_dir = gui.resource_path('models')
     print('download location;',download_dir)
-    llm = Llama.from_pretrained(
-        #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
-        #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
-        #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
-        #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
-        repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
-        #filename="Llama-3.2-1B-Instruct-IQ3_M.gguf",
-        filename="Llama-3.2-1B-Instruct-Q8_0.gguf",
-
-        #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
-        #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
-        local_dir=download_dir,
-        n_ctx=4096,
-        n_batch=4096,
-        n_ubatch=4096,
-        #temperature=1,
-        verbose=False
-    )
+    #llm = Llama.from_pretrained(
+    #    #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
+    #    #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
+    #    #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
+    #    #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
+    #    repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
+    #    #filename="Llama-3.2-1B-Instruct-IQ3_M.gguf",
+    #    repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
+    #    filename="Llama-3.2-1B-Instruct-Q8_0.gguf",
+    #    #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
+    #    #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
+    #    local_dir=download_dir,
+    #    n_ctx=4096,
+    #    n_batch=4096,
+    #    n_ubatch=4096,
+    #    #temperature=1,
+    #    verbose=False
+    #)
+    llm = Llama("models/Llama-3.2-1B-Instruct-IQ3_M.gguf",
+                n_ctx=4096,
+                n_batch=4096,
+                n_ubatch=4096,
+                verbose=False)
     print('model downloaded')
     return llm
     
