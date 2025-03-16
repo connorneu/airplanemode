@@ -118,7 +118,7 @@ Upload your data to begin.
 
         self.system_prompt = """You are a Python code generating assistant who writes the code to do what the user is asking.
             The code that you are generating will be used to alter one file called input_file.csv.
-            At the beggining of your code you will always read in input_file.csv as a DataFrame. 
+            At the beginning of your code you will always read in input_file.csv as a DataFrame. 
             The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described.
             Read the users input prompt and think carefully about what the user is asking.
             Break apart what they are asking into individual steps and write those steps into code.
@@ -129,7 +129,7 @@ Upload your data to begin.
             A DataFrame which has been converted to markdown format will be provided along with the original prompt to allow you to analyze the column headers and what kinds of data are in each column.
             IMPORTANT: This is a sample DataFrame and is not the actual data.
             It is a simplified representation of the data that the code you generate will be importing and analyzing.
-            The values in the columns of the simplifed data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
+            The values in the columns of the simplified data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
             For example, if the user asks to select all the cars which have a safety rating of two or greater then look at the values in the safety rating column first to see what the format is.
             In this case, the values in the safety rating column are strings like 2+ or 3+ so the code should select all the strings which contain two instead of a numerical comparison like > 2.
             Here is one more example for clarity.
@@ -138,9 +138,10 @@ Upload your data to begin.
             Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
             And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv
             Please do not generate anything other than Python code. It is important the your output be as small as possible.
-            You are a very clever assistant. Take your time to clearly think the problem through and write code which will help the user as much as possible.
+            
+            import pandas as pd
             """
-        
+
 
         self.data1 = None
         self.data1_col = None

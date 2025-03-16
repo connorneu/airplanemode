@@ -38,18 +38,29 @@ llm_g = None
 retriever = None
 message_history_g = None
 
-SYS_INSTRUCTIONS = ("""You are a Python expert. 
-            The user needs your help analyzing their data.
-            Write simple Python code to change the dataset based on your best understanding of the users request.
-            Be sure to check the column header names to match the spelling exactly in the code you generate.
-            The dataset is located in a file named 'input_file.csv'.
-            Follow these instructions carefully: 
-            1. Read 'input_file.csv' into a pandas DataFrame named `data`.
-            2. Save the final output DataFrame as 'doData_Output.csv'.
-            3. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
-            4. Exclude print statements as the user needs their output as a DataFrame.
-            5. Force any kind of data type validation.             
-            6. Only output Python code."""
+SYS_INSTRUCTIONS = ("""You are a Python code generating assistant who writes the code to do what the user is asking.
+            The code that you are generating will be used to alter one file called input_file.csv.
+            At the beginning of your code you will always read in input_file.csv as a DataFrame. 
+            The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described.
+            Read the users input prompt and think carefully about what the user is asking.
+            Break apart what they are asking into individual steps and write those steps into code.
+            The code you write must be simple and concise.
+            Do not focus on best coding practice and simply write as few lines of code as possible to accomplish what the user is asking. 
+            Never generate any code to do exception handling or validation of any kind.
+            Since you are analyzing a DataFrame it is extremely important that the column headers be correct in the code that you generate.
+            A DataFrame which has been converted to markdown format will be provided along with the original prompt to allow you to analyze the column headers and what kinds of data are in each column.
+            IMPORTANT: This is a sample DataFrame and is not the actual data.
+            It is a simplified representation of the data that the code you generate will be importing and analyzing.
+            The values in the columns of the simplified data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
+            For example, if the user asks to select all the cars which have a safety rating of two or greater then look at the values in the safety rating column first to see what the format is.
+            In this case, the values in the safety rating column are strings like 2+ or 3+ so the code should select all the strings which contain two instead of a numerical comparison like > 2.
+            Here is one more example for clarity.
+            The user asks to only keep records in which athletes have never been injured.
+            In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
+            Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
+            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv
+            Please do not generate anything other than Python code. It is important the your output be as small as possible.
+            You are a very clever assistant. Take your time to clearly think the problem through and write code which will help the user as much as possible."""
         )
 
 #SYS_INSTRUCTIONS = ("""You are a Python expert. 
@@ -232,8 +243,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     input_path = user_input['import_file']
     input_task = user_input['user_input']
     output_path = user_input['output_path']
-    message_history = update_messages(message_history, 'user', "{}", markdown_df)
-    message_history = update_messages(message_history, 'user', "{}", input_task)
+    message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
+    message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
     solved = False
     print("Starting message history")
     print(message_history)
@@ -251,7 +262,9 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         #calculate_history_length(message_history, markdown_df, input_task)
         print('MEssages')
         print(message_history)
-        response = llm.create_chat_completion(messages=message_history, temperature=1)
+        response = llm.create_chat_completion(messages=message_history,
+                                               temperature=0.1,
+                                               top_p=0.3)
         print("---First Response Time %s seconds ---" % (time.time() - firststart))
         print("Response:")
         print(response)
@@ -732,7 +745,7 @@ def load_model():
                 n_ctx=4096,
                 n_batch=4096,
                 n_ubatch=4096,
-                verbose=False)
+                verbose=True)
     print('model downloaded')
     return llm
     
