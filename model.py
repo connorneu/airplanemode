@@ -61,7 +61,8 @@ SYS_INSTRUCTIONS = ("""You are a Python code generating assistant who writes the
             Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
             And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv
             Please do not generate anything other than Python code. It is important the your output be as small as possible.
-            You are a very clever assistant. Take your time to clearly think the problem through and write code which will help the user as much as possible."""
+            
+            import pandas as pd"""
         )
 
 
@@ -148,8 +149,8 @@ def reset_prompt_history(markdown_df, input_task):
         "content": SYS_INSTRUCTIONS
 
     }]
-    message_history = update_messages(message_history, 'user', "{}", markdown_df)
-    message_history = update_messages(message_history, 'user', "{}", input_task)
+    message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
+    message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
 
 
 def update_prompt_with_history(message_history):
@@ -708,7 +709,7 @@ def load_model():
     print('downloding model')
     download_dir = gui.resource_path('models')
     print('download location;',download_dir)
-    if True:
+    if False:
         llm = Llama.from_pretrained(
             #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
             #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
@@ -731,10 +732,9 @@ def load_model():
             verbose=False
 
         )
-    if False:
+    if True:
         llm = Llama(
-                    #"models/Llama-3.2-1B-Instruct-IQ3_M.gguf",
-                    "models/qwen2.5-coder-7b-instruct-q6_k-00002-of-00002.gguf",
+                    "models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
                     n_ctx=4096,
                     n_batch=4096,
                     n_ubatch=4096,
