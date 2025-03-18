@@ -38,6 +38,7 @@ llm_g = None
 retriever = None
 message_history_g = None
 
+
 SYS_INSTRUCTIONS = ("""You are a Python code generating assistant who writes the code to do what the user is asking.
             The code that you are generating will be used to alter one file called input_file.csv.
             At the beginning of your code you will always read in input_file.csv as a DataFrame. 
@@ -62,31 +63,6 @@ SYS_INSTRUCTIONS = ("""You are a Python code generating assistant who writes the
             Please do not generate anything other than Python code. It is important the your output be as small as possible.
             You are a very clever assistant. Take your time to clearly think the problem through and write code which will help the user as much as possible."""
         )
-
-#SYS_INSTRUCTIONS = ("""You are a Python expert. 
-#            Write Python code to alter the dataset provided based on the user's statement.
-#            Be sure to check the column header names to match the spelling exactly.
-#            The dataset is located in a file named 'input_file.csv'.
-#            Follow these instructions carefully: 
-#            1. Read 'input_file.csv' into a pandas DataFrame named `data`.
-#            2. Create code that will generate a dataset which answers the users input statement with as much insight as possible.
-#            3. Save the final output DataFrame as 'doData_Output.csv'.
-#            4. Exclude any data validations and exception handling. Write simple code to generate a solution for the user.
-#            5. If the user is asking a question, include the response in the output file instead of writing a print statement.             
-#            Remember: Keep the code simple. The user needs scripts that will execute correctly on the first try."""
-#        )
-
-#("""You are a Python expert. 
-#            Write Python code to do what the user asks.
-#            Be sure to check the column header names to match the spelling exactly {column_headers}
-#            Think carefully about the user's question. The user need your code to execute their instructions and generate the output as a csv file. 
-#            The dataset is located in a file named 'input_file.csv'.
-#            Follow these instructions carefully: 
-#            1. Read 'input_file.csv' into a pandas DataFrame named `data`.
-#            2. Create code that will generate a dataset which answers the users input statement with as much insight as possible.
-#            3. Save the final output DataFrame as 'doData_Output.csv'.
-#            Remember: Keep the code simple. The user needs scripts that will execute correctly on the first try."""
-#        )
 
 
 def create_partial_file(d, p, n):
@@ -263,8 +239,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         print('MEssages')
         print(message_history)
         response = llm.create_chat_completion(messages=message_history,
-                                               temperature=0.1,
-                                               top_p=0.3)
+                                               temperature=0.1)
         print("---First Response Time %s seconds ---" % (time.time() - firststart))
         print("Response:")
         print(response)
@@ -509,8 +484,18 @@ def escape_generated_filepaths(code):
     return code_cleaned
 
 
+def escape_tripq(code):
+    if '"""' in code:
+        print("triple quote detected")
+        code = code.replace('"""', '\""""')
+        print('Hupdated')
+        print(code)
+    return code
+
+
 def extract_python_only(code):
-    code = remove_triple_quote_comments(code)
+    #code = remove_triple_quote_comments(code)
+    code = escape_tripq(code)
     code = escape_generated_filepaths(code)
     cleaned = ''
     lines = code.split('\n')
@@ -723,29 +708,38 @@ def load_model():
     print('downloding model')
     download_dir = gui.resource_path('models')
     print('download location;',download_dir)
-    #llm = Llama.from_pretrained(
-    #    #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
-    #    #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
-    #    #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
-    #    #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
-    #    repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
-    #    #filename="Llama-3.2-1B-Instruct-IQ3_M.gguf",
-    #    repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
-    #    filename="Llama-3.2-1B-Instruct-Q8_0.gguf",
-    #    #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
-    #    #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
-    #    local_dir=download_dir,
-    #    n_ctx=4096,
-    #    n_batch=4096,
-    #    n_ubatch=4096,
-    #    #temperature=1,
-    #    verbose=False
-    #)
-    llm = Llama("models/Llama-3.2-1B-Instruct-IQ3_M.gguf",
-                n_ctx=4096,
-                n_batch=4096,
-                n_ubatch=4096,
-                verbose=True)
+    if True:
+        llm = Llama.from_pretrained(
+            #repo_id="bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
+            #filename="Qwen2.5-Coder-32B-Instruct-IQ2_M.gguf",
+        #    #repo_id="bartowski/Llama-3.2-3B-Instruct-GGUF",
+        #    #filename="Llama-3.2-3B-Instruct-IQ3_M.gguf",
+        #    repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
+        #    #filename="Llama-3.2-1B-Instruct-IQ3_M.gguf",
+        #    repo_id="bartowski/Llama-3.2-1B-Instruct-GGUF",
+        #    filename="Llama-3.2-1B-Instruct-Q8_0.gguf",
+            #repo_id="unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
+            #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
+            #repo_id="lmstudio-community/Yi-Coder-1.5B-GGUF",
+            #filename="Yi-Coder-1.5B-Q8_0.gguf",
+            repo_id="lmstudio-community/Qwen2.5-Coder-7B-Instruct-GGUF",
+            filename="Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
+            local_dir=download_dir,
+            n_ctx=4096,
+            n_batch=4096,
+            n_ubatch=4096,
+            verbose=False
+
+        )
+    if False:
+        llm = Llama(
+                    #"models/Llama-3.2-1B-Instruct-IQ3_M.gguf",
+                    "models/qwen2.5-coder-7b-instruct-q6_k-00002-of-00002.gguf",
+                    n_ctx=4096,
+                    n_batch=4096,
+                    n_ubatch=4096,
+                    verbose=True)
+    
     print('model downloaded')
     return llm
     
