@@ -631,12 +631,12 @@ Upload your data to begin.
 
 
         # Reset
-        download_button = QPushButton()
-        download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
-        download_button.setText('Not what you wanted? Press to RESET')
-        download_button.setIcon(QIcon("download_icon.png"))  # Replace with the path to your download icon
-        download_button.setToolTip("Reset")
-        download_button.clicked.connect(self.reset_result)
+        #download_button = QPushButton()
+        #download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
+        #download_button.setText('Not what you wanted? Press to RESET')
+        #download_button.setIcon(QIcon("download_icon.png"))  # Replace with the path to your download icon
+        #download_button.setToolTip("Reset")
+        #download_button.clicked.connect(self.reset_result)
 
 
         # Layout for the table and download button
