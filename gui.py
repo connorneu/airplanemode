@@ -728,15 +728,18 @@ Upload your data to begin.
     
 
     def ai_response(self, ai_response="This is a placeholder response."):
-        ai_label = QLabel(ai_response)
-        ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
-        ai_label.setStyleSheet("color: #bea5f0; background-color: #444444; padding: 5px; border-radius: 5px;font: 16px 'Ubuntu';")
-        ai_label.setWordWrap(True)  # Enable word wrapping
-        size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-        ai_label.setSizePolicy(size_policy)
-        ai_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * .45))
-        ai_label.setFixedHeight(ai_label.sizeHint().height())
-        self.chat_layout.addWidget(ai_label)
+        try:
+            ai_label = QLabel(ai_response)
+            ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
+            ai_label.setStyleSheet("color: #bea5f0; background-color: #444444; padding: 5px; border-radius: 5px;font: 16px 'Ubuntu';")
+            ai_label.setWordWrap(True)  # Enable word wrapping
+            size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+            ai_label.setSizePolicy(size_policy)
+            ai_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * .45))
+            ai_label.setFixedHeight(ai_label.sizeHint().height())
+            self.chat_layout.addWidget(ai_label)
+        except:
+            print('Failed to print.')
 
     
     def handle_response(self, output_path, code, explanation):

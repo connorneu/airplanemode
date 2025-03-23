@@ -151,6 +151,7 @@ def reset_prompt_history(markdown_df, input_task):
     }]
     message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
     message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
+    return message_history
 
 
 def update_prompt_with_history(message_history):
@@ -231,7 +232,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     output_path = escape_filepath(output_path)
     print('Input path escaped:', input_path)
     print('Output path escaped:', output_path)
-    while not solved and eval_attempts < 10:
+    while not solved and eval_attempts < 4:
         print("starting")
         timetotal = time.time()
         print("isSolved:", solved)
@@ -255,8 +256,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         #if False:
         #if gui.check_machine_competence():
         #    code, message_history = analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path)
-        #code = find_print_line_commas(code)
-        #code = replace_prints(code)
+        code = find_print_line_commas(code)
+        code = replace_prints(code)
         code = remove_main(code)
         code = force_plot_show(code)
         eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
@@ -741,7 +742,7 @@ def load_model():
                     n_batch=4096,
                     n_ubatch=4096,
                     verbose=True,
-                    backend='openblas')
+                    threads=6)
     
     print('model downloaded')
     return llm
