@@ -1,6 +1,6 @@
 import os
 import sys
-import pandas as pd
+import pandas as pd #changed from 1.5.2
 import ollama
 import traceback
 import ast
@@ -723,13 +723,15 @@ def load_model():
             #filename="DeepSeek-R1-Distill-Llama-8B-Q3_K_M.gguf",
             #repo_id="lmstudio-community/Yi-Coder-1.5B-GGUF",
             #filename="Yi-Coder-1.5B-Q8_0.gguf",
-            repo_id="lmstudio-community/Qwen2.5-Coder-7B-Instruct-GGUF",
-            filename="Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
+            #repo_id="microsoft/Phi-3-mini-4k-instruct-gguf", # gave long story about chinese guy
+            #filename="Phi-3-mini-4k-instruct-q4.gguf",
+            #repo_id="lmstudio-community/Qwen2.5-Coder-7B-Instruct-GGUF",            
+            #filename="Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
             local_dir=download_dir,
             n_ctx=4096,
             n_batch=4096,
             n_ubatch=4096,
-            verbose=False
+            verbose=True
 
         )
     if True:
@@ -738,7 +740,8 @@ def load_model():
                     n_ctx=4096,
                     n_batch=4096,
                     n_ubatch=4096,
-                    verbose=True)
+                    verbose=True,
+                    backend='openblas')
     
     print('model downloaded')
     return llm
