@@ -284,6 +284,45 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     return message_history, code, markdown_df, explanation
 
 
+def simple_suggestions(llm, col_headers):
+    timetotal = time.time()
+    print("COLHEADES")
+    print(col_headers)
+    suggestion_prompt = (
+'Write 5 suggestions for analysis that could be done with Pythons Pandas library.\n'
+'Use the column header names provided to estimate the data types so that the suggestions make sense with the data.\n'
+'\n'
+'For example:\n'
+'Select all the rows where COLUMN1 is between x and y and COLUMN7 contains z\n'
+'Replace all the x in COLUMN3 with y\n'
+'Reformat COLUMN6 to be in format YYYY/MM/DD\n'
+'Calculate the average value of COLUMN2 by grouping together the values in COLUMN4\n'
+'What is the most common occurence of COLUMN5?\n'
+'Remove any rows where COLUMN7 contains abc cells\n'
+'\n'
+'These are the column headers to use when generating the suggestions:\n'
+'"""\n'
+f'{col_headers}\n'
+'"""\n'
+'Format your response as a python list with each suggestions as a string element within that list.'
+'This is extremely important. Make the output exactly as below:'
+'[\'SUGGESTION1\', \'SUGGESTION2\', \'SUGGESTION3\', \'SUGGESTION4\', \'SUGGESTION5\', ]'
+'Do not output anything but the Python list. It is very important that you minimize the length of your output as much as possible.'
+    )
+    suggestion_messages = [{"role": "system", "content": suggestion_prompt}]
+    suggestions = llm.create_chat_completion(messages=suggestion_messages, temperature=1)
+    print("---Time to generate suggestions %s seconds ---" % (time.time() - timetotal))
+    print(suggestions)
+    clean_suggestion = suggestions['choices'][0]['message']['content']
+    print("CKLEAN")
+    print(clean_suggestion)
+    python_suggestion_list = clean_suggestion.replace('`', '')
+    python_suggestion_list = python_suggestion_list.replace('python', '')
+    print("KAWAGUB")
+    print(python_suggestion_list)
+    return python_suggestion_list
+
+
 def force_plot_show(code):
     if 'import matplotlib.pyplot as plt' in code:
         if 'plt.' in code:
@@ -741,7 +780,7 @@ def load_model():
                     n_ctx=4096,
                     n_batch=4096,
                     n_ubatch=4096,
-                    verbose=True,
+                    verbose=False,
                     threads=6)
     
     print('model downloaded')

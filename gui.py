@@ -48,16 +48,12 @@ class ChatInterface(QMainWindow):
         self.ai_response('Welcome to AirplaneMode AI', '#8b4dff', '20px')
         ai_intro = """This AI runs entirely on your computer.
 
-No internet connection is required:
+No internet connection is required
 
-    - Because no information is being sent anywhere 
-
-    - And no information is being received from anywhere
-    
-
-Select a file that you want to modify or analyze to begin.
+because no information leaves your computer.\n
 """
         self.ai_response(ai_intro)
+        self.ai_response('Select a spreadsheet to analyze:', '#f3edff', '18px')
         #self.psudo_type(ai_intro)
         
         # Scroll area to hold chat layout
@@ -202,7 +198,7 @@ Select a file that you want to modify or analyze to begin.
         isLabel = False
         self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        self.label.setStyleSheet("color: #bea5f0; background-color: #444444; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
+        self.label.setStyleSheet("color: #e7dbff; background-color: #444444; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
         self.label.setWordWrap(True)
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.label.setSizePolicy(size_policy)
@@ -438,6 +434,12 @@ Select a file that you want to modify or analyze to begin.
         df = self.trunc_data(df, max_col, max_col_u)
         return df
 
+
+    def tiny_markdown_df(self, df):
+        df = df.iloc[:, :7]
+        df  = df.head(1).to_markdown()
+        return df
+
     def handle_file_upload(self, file_path):
             self.file_drop_area.setVisible(False)
             self.input_box.setVisible(True)
@@ -461,37 +463,43 @@ Select a file that you want to modify or analyze to begin.
                 #self.llm = model.build_llm()
                 self.llm = model.build_llm_cpp()
                 self.markdown_df = self.data1_trunc.to_markdown()
-                print(self.markdown_df)
+                self.tiny_markdown_df = self.tiny_markdown_df(self.data1)
+                print("Tiny Markdown")
+                print(self.tiny_markdown_df)
                 #if not check_machine_competence():
                 if True:
                     print("No RAG")
                     isSuggestion_success = False
-                    trycount = 3
+                    trycount = 0
+                    nonrag_suggestions = model.simple_suggestions(self.llm, self.tiny_markdown_df)                    
                 else:
                     suggestions, self.docsplits, self.embeddings, self.llm, self.retriever, self.markdown_df = model.suggest_actions(self.data1_trunc)
                     trycount = 0
                     isSuggestion_success = False
                 while trycount < 3:
                     try:
-                        suggestions = ast.literal_eval(suggestions)
-                        suggestions = [n.strip() for n in suggestions]
+                        nonrag_suggestions = ast.literal_eval(nonrag_suggestions)
+                        nonrag_suggestions = [n.strip() for n in nonrag_suggestions]
                         isSuggestion_success = True
+                        print("great success")
                         break
                     except:
                         print('SUggestion FAILED', trycount)
-                        print(suggestions)
+                        print(nonrag_suggestions)
                         trycount += 1
+                print("THIS IS")
+                print(nonrag_suggestions)
                 if not isSuggestion_success:
-                    suggestions = ['Change ', 
-                                'Filter your dataset to based on complicated requirements',
+                #if False:
+                    print("Defaulting to nonrag_suggestions")
+                    nonrag_suggestions = ['Filter your dataset to based on complicated requirements',
                                 'Discover relationships between different columns',
                                 'Create graphs and plots',
                                 'Group data together and perform calculations',
-                                'Add, remove, or modify text']
-                                
+                                'Add, remove, or modify text']                                
                 self.display_data_preview(data)
-                self.psudo_type("Nice Data! What do you want to do to it?")
-                #self.display_suggestion_buttons(suggestions)
+                self.psudo_type("Nice Data!")
+                self.display_suggestion_buttons(nonrag_suggestions)
                 print("--- Read Time %s seconds ---" % (time.time() - timeread))
             except Exception as e:
                 traceback.print_exc()
