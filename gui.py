@@ -45,11 +45,17 @@ class ChatInterface(QMainWindow):
         # Layout for all chat messages
         self.chat_layout = QVBoxLayout()
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        ai_intro = """
-Welcome to AirplaneMode AI: 
-A tool to analyze your data privately\n\n
-Describe changes you want to make to your data.
-Upload your data to begin.
+        self.ai_response('Welcome to AirplaneMode AI', '#8b4dff', '20px')
+        ai_intro = """This AI runs entirely on your computer.
+
+No internet connection is required:
+
+    - Because no information is being sent anywhere 
+
+    - And no information is being received from anywhere
+    
+
+Select a file that you want to modify or analyze to begin.
 """
         self.ai_response(ai_intro)
         #self.psudo_type(ai_intro)
@@ -476,15 +482,16 @@ Upload your data to begin.
                         print(suggestions)
                         trycount += 1
                 if not isSuggestion_success:
-                    suggestions = ['Calculate the difference between dates', 
+                    suggestions = ['Change ', 
                                 'Filter your dataset to based on complicated requirements',
                                 'Discover relationships between different columns',
                                 'Create graphs and plots',
                                 'Group data together and perform calculations',
                                 'Add, remove, or modify text']
+                                
                 self.display_data_preview(data)
-                self.display_suggestion_buttons(suggestions)
-                self.psudo_type("Nice Data! Here are some suggestions of what kind of analysis you can do.")
+                self.psudo_type("Nice Data! What do you want to do to it?")
+                #self.display_suggestion_buttons(suggestions)
                 print("--- Read Time %s seconds ---" % (time.time() - timeread))
             except Exception as e:
                 traceback.print_exc()
@@ -642,7 +649,7 @@ Upload your data to begin.
         # Layout for the table and download button
         table_layout = QVBoxLayout()
         table_layout.addWidget(table)
-        table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignRight)
+        #table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignRight)
 
 
         # Align the table to the left in the chat layout
@@ -727,11 +734,11 @@ Upload your data to begin.
             traceback.print_exc()
     
 
-    def ai_response(self, ai_response="This is a placeholder response."):
+    def ai_response(self, ai_response, font_color='#bea5f0', font_size='16px'):
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
-            ai_label.setStyleSheet("color: #bea5f0; background-color: #444444; padding: 5px; border-radius: 5px;font: 16px 'Ubuntu';")
+            ai_label.setStyleSheet(f"color: {font_color}; background-color: #444444; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")
             ai_label.setWordWrap(True)  # Enable word wrapping
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             ai_label.setSizePolicy(size_policy)
