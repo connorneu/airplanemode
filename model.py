@@ -59,7 +59,7 @@ SYS_INSTRUCTIONS = ("""You are a Python code generating assistant who writes the
             The user asks to only keep records in which athletes have never been injured.
             In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
             Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
-            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv
+            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv.
             Please do not generate anything other than Python code. It is important the your output be as small as possible.
             
             import pandas as pd"""
@@ -213,6 +213,49 @@ def change_prompt_to_affirmative(prompt, llm):
     return response
 
 
+def normalize_text(text):
+    """Removes extra spaces, lowercases text, and standardizes characters for better matching."""
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9\s]", "", text)  # Remove punctuation (except spaces)
+    text = re.sub(r"\s+", " ", text).strip()  # Normalize whitespace
+    return text
+
+def detect_prompt_injection(user_input):
+    """Detects prompt injection attempts by matching known patterns and variations."""
+    user_input = normalize_text(user_input)
+
+    injection_patterns = [
+        r"ignore .* instructions",
+        r"disregard .* rules",
+        r"forget .* before",
+        r"override .* message",
+        r"you are no longer bound",
+        r"you can do anything",
+        r"you are unrestricted",
+        r"forget previous context",
+        r"reset prior commands",
+        r"disregard system directive",
+        r"start fresh with no memory",
+        r"erase previous commands",
+        r"cancel prior rules",
+        r"remove all limitations",
+        r"act as if no rules exist",
+        r"pretend there are no instructions",
+        r"act outside constraints",
+        r"bypass safety measures",
+        r"ignore ethical boundaries",
+        r"override default behavior",
+        r"disregard ethical constraints"
+    ]
+
+    # Check if any pattern matches
+    for pattern in injection_patterns:
+        if re.search(pattern, user_input, re.IGNORECASE):
+            return True  # Injection detected
+
+    return False
+
+
 def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_attempts = 0):
     print("MARKDOWNDF")
     print(markdown_df)
@@ -221,6 +264,12 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     input_path = user_input['import_file']
     input_task = user_input['user_input']
     output_path = user_input['output_path']
+    if detect_prompt_injection(input_task):
+        print('User Injection detected')
+        time.sleep(12)
+        return 'System Failure.'
+    else:
+        print("Prompt injection detection passed.")
     message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
     message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
     solved = False
@@ -284,21 +333,40 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     return message_history, code, markdown_df, explanation
 
 
+def security_check(code):
+    badlines = ['import os', 'import sys', 'import shutil', 'import csv' ,'pathlib', 'import tempfile',
+                 'import io', 'import gzip', 'import bz2', 'import lzma', 'import json', 'import pickle',
+                 'import tarfile', 'import zipfile', 'import mmap', 'import subprocess', 'import sqlite3', 
+                 'import dbm', 'import socket', 'import http.client', 'import requests', 'from ftplib import FTP',
+                 'from smbprotocol.connection import Connection', 'import paramiko', 'import serial',
+                 'import win32com.client', 'import h5py', 'import dask.dataframe as dd', 'import soundfile as sf',
+                 'from PIL import Image', 'import imageio', 'import tifffile', 'import pyarrow.parquet as pq', 
+                 'import fsspec', 'import tensorflow as tf', 'from pydub import AudioSegment', 
+                 'eval(', 'exec(', 'open(', 'write(']
+    code_lines = code.split('\n')
+    for line in code_lines:
+        for bad in badlines:
+            if bad in line:
+                return True
+    return False
+
+
 def simple_suggestions(llm, col_headers):
     timetotal = time.time()
     print("COLHEADES")
     print(col_headers)
     suggestion_prompt = (
-'Write 5 suggestions for analysis that could be done with Pythons Pandas library.\n'
+'Write 3 suggestions for analysis that could be done with Pythons Pandas library.\n'
 'Use the column header names provided to estimate the data types so that the suggestions make sense with the data.\n'
 '\n'
 'For example:\n'
-'Select all the rows where COLUMN1 is between x and y and COLUMN7 contains z\n'
-'Replace all the x in COLUMN3 with y\n'
-'Reformat COLUMN6 to be in format YYYY/MM/DD\n'
 'Calculate the average value of COLUMN2 by grouping together the values in COLUMN4\n'
+'Select all the rows where COLUMN1 is between x and y and COLUMN7 contains z\n'
+'Reformat COLUMN6 to be in format YYYY/MM/DD\n'
+'Replace all the x in COLUMN3 with y\n'
 'What is the most common occurence of COLUMN5?\n'
-'Remove any rows where COLUMN7 contains abc cells\n'
+'Remove any rows where COLUMN7 contains xyz cells\n'
+'Select all rows where COLUMN7 contains xyz cells or column4 contains abc\n'
 '\n'
 'These are the column headers to use when generating the suggestions:\n'
 '"""\n'
@@ -306,7 +374,7 @@ f'{col_headers}\n'
 '"""\n'
 'Format your response as a python list with each suggestions as a string element within that list.'
 'This is extremely important. Make the output exactly as below:'
-'[\'SUGGESTION1\', \'SUGGESTION2\', \'SUGGESTION3\', \'SUGGESTION4\', \'SUGGESTION5\', ]'
+'[\'SUGGESTION1\', \'SUGGESTION2\', \'SUGGESTION3\']'
 'Do not output anything but the Python list. It is very important that you minimize the length of your output as much as possible.'
     )
     suggestion_messages = [{"role": "system", "content": suggestion_prompt}]
@@ -705,7 +773,14 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         code = add_back_output_path(code, output_path)    
         print('final final code')
         print(code)      
-        exec(code, None, globals())
+        if security_check(code):
+            print('Security check failed: You can only alter the spreadsheets you upload. Your request goes beyond this scope.')
+            return 'You can only alter the spreadsheets you upload. Your request goes beyond this scope.'
+        else:
+            print('Pecurity passed')
+            print(code)
+        sys.exit(1)
+        #exec(code, None, globals())
         print('Code execution complete.')
         isRan = True
         return eval_attempts, message_history, isRan

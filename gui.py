@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, QSizePolicy
-from PyQt6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl
+from PyQt6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop
 from PyQt6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
 import pandas as pd
 import sys
@@ -24,7 +24,7 @@ import multiprocessing
 # pandas version for llama was 1.5.2
 
 SCREENWIDTH = 0.5
-SCREENHEIGHT = 0.7
+SCREENHEIGHT = 1
 
 class ChatInterface(QMainWindow):
     def __init__(self):
@@ -45,15 +45,13 @@ class ChatInterface(QMainWindow):
         # Layout for all chat messages
         self.chat_layout = QVBoxLayout()
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.ai_response('Welcome to AirplaneMode AI', '#8b4dff', '20px')
+        self.ai_response('Welcome to AirplaneMode AI', '#bea5f0', '24px') #8b4dff
         ai_intro = """This AI runs entirely on your computer.
 
-No internet connection is required
-
-because no information leaves your computer.\n
+No internet connection required.
 """
         self.ai_response(ai_intro)
-        self.ai_response('Select a spreadsheet to analyze:', '#f3edff', '18px')
+        self.ai_response('Select a spreadsheet to analyze:', '#e7dbff', '16px')
         #self.psudo_type(ai_intro)
         
         # Scroll area to hold chat layout
@@ -138,7 +136,7 @@ because no information leaves your computer.\n
             The user asks to only keep records in which athletes have never been injured.
             In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
             Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
-            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv
+            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv.
             Please do not generate anything other than Python code. It is important the your output be as small as possible.
             
             import pandas as pd
@@ -195,6 +193,9 @@ because no information leaves your computer.\n
         self.timer = QTimer()
         self.timer.timeout.connect(self.update_text)
         self.timer.start(30)
+
+    
+
         isLabel = False
         self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft)
@@ -224,6 +225,7 @@ because no information leaves your computer.\n
         # stop after text has been fully displayed
         if self.index >= len(self.text):
             self.timer.stop()
+
 
 
     def mousePressEvent(self, event):
@@ -470,8 +472,8 @@ because no information leaves your computer.\n
                 if True:
                     print("No RAG")
                     isSuggestion_success = False
-                    trycount = 0
-                    nonrag_suggestions = model.simple_suggestions(self.llm, self.tiny_markdown_df)                    
+                    trycount = 3
+                    #nonrag_suggestions = model.simple_suggestions(self.llm, self.tiny_markdown_df)                    
                 else:
                     suggestions, self.docsplits, self.embeddings, self.llm, self.retriever, self.markdown_df = model.suggest_actions(self.data1_trunc)
                     trycount = 0
@@ -488,18 +490,16 @@ because no information leaves your computer.\n
                         print(nonrag_suggestions)
                         trycount += 1
                 print("THIS IS")
-                print(nonrag_suggestions)
+                #print(nonrag_suggestions)
                 if not isSuggestion_success:
                 #if False:
                     print("Defaulting to nonrag_suggestions")
-                    nonrag_suggestions = ['Filter your dataset to based on complicated requirements',
+                    nonrag_suggestions = ['Filter your dataset to based on complicated requirements or else lose all things',
                                 'Discover relationships between different columns',
-                                'Create graphs and plots',
-                                'Group data together and perform calculations',
-                                'Add, remove, or modify text']                                
-                self.display_data_preview(data)
-                self.psudo_type("Nice Data!")
+                                'Create graphs and plots']                                
+                self.display_data_preview(data)                
                 self.display_suggestion_buttons(nonrag_suggestions)
+                self.psudo_type("Nice Data! Here are some ideas of what you can do.")
                 print("--- Read Time %s seconds ---" % (time.time() - timeread))
             except Exception as e:
                 traceback.print_exc()
@@ -527,15 +527,15 @@ because no information leaves your computer.\n
         for suggestion in suggestions:
             suggestion = self.newline_suggestion(suggestion)
             button = QPushButton(suggestion)
-            button.setStyleSheet("background-color: #2b2b2b; color: #ffffff; padding: 10px; border-radius: 5px;")
+            button.setStyleSheet("background-color: rgba(220, 201, 255, 150); color: #1b0f33; padding: 10px; border-radius: 2px; font:14px")
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             button.setSizePolicy(size_policy)
             button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
-            button.setFixedHeight(100)
+            button.setFixedHeight(50)
             button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
             button_layout.addWidget(button)
 
-        button = QPushButton('More suggestions...')
+        button = QPushButton('More options...')
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         button.setSizePolicy(size_policy)
         button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
@@ -543,7 +543,7 @@ because no information leaves your computer.\n
         button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
         button_layout.addWidget(button)
 
-        button.setStyleSheet("background-color: #2b2b2b; color: #ffffff; padding: 10px; border-radius: 5px;")
+        button.setStyleSheet("background-color: #2b2b2b; color: #ffffff; padding: 10px; border-radius: 5px; font:14px;")
 
         button_container = QWidget()
         button_container.setLayout(button_layout)
@@ -694,7 +694,7 @@ because no information leaves your computer.\n
                     "color: #00ffcc; background-color: #333333; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
                 )
                 user_label.setWordWrap(True)
-                user_label.setText(f"User: {user_input}")
+                user_label.setText(f"You: {user_input}")
                 size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
                 user_label.setSizePolicy(size_policy)
                 user_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * .8))
