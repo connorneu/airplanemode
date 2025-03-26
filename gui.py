@@ -1,6 +1,8 @@
-from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, QSizePolicy
-from PyQt6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop
-from PyQt6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, QSizePolicy
+from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop
+from PySide6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
+
+
 import pandas as pd
 import sys
 import model
