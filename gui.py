@@ -204,7 +204,9 @@ No internet connection required.
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.label.setSizePolicy(size_policy)
         self.label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * .45))
-        self.label.setFixedHeight(self.label.sizeHint().height())
+        #self.label.setMaximumWidth(100)
+        self.label.setFixedHeight(50)
+        #self.label.setFixedHeight(self.label.sizeHint().height())
         self.chat_layout.addStretch()  # add some space at the top
         self.chat_layout.addWidget(self.label)
         #self.chat_layout.addStretch()
@@ -496,10 +498,11 @@ No internet connection required.
                     print("Defaulting to nonrag_suggestions")
                     nonrag_suggestions = ['Filter your dataset to based on complicated requirements or else lose all things',
                                 'Discover relationships between different columns',
-                                'Create graphs and plots']                                
+                                'Create graphs and plots']                         
+                     
                 self.display_data_preview(data)                
-                self.display_suggestion_buttons(nonrag_suggestions)
-                self.psudo_type("Nice Data! Here are some ideas of what you can do.")
+                self.ai_response("Nice Data! Here are some ideas of what to do next.") 
+                self.display_suggestion_buttons(nonrag_suggestions)                                                 
                 print("--- Read Time %s seconds ---" % (time.time() - timeread))
             except Exception as e:
                 traceback.print_exc()
@@ -527,7 +530,7 @@ No internet connection required.
         for suggestion in suggestions:
             suggestion = self.newline_suggestion(suggestion)
             button = QPushButton(suggestion)
-            button.setStyleSheet("background-color: rgba(220, 201, 255, 150); color: #1b0f33; padding: 10px; border-radius: 2px; font:14px")
+            button.setStyleSheet("background-color: rgba(220, 201, 255, .7); color: #1b0f33; padding: 10px; border-radius: 2px; font:14px;")
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             button.setSizePolicy(size_policy)
             button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
