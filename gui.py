@@ -41,10 +41,12 @@ class ModelRunnerThread(QThread):
         self.markdown_df = markdown_df
         self.parent = parent
         self.rerun = rerun
+        self.code = None
+        self.explanation = None
 
     def run(self):
         self.message_history, code, self.markdown_df, explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.rerun)
-        self.finished.emit(self.message_history, code, self.markdown_df, explanation)  # Emit results back to the main thread
+        self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)  # Emit results back to the main thread
 
 
 class ChatInterface(QMainWindow):
