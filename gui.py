@@ -1,7 +1,7 @@
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, QSizePolicy
 from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop
 from PySide6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
-
+from PySide6.QtCore import QThread, Signal
 
 import pandas as pd
 import sys
@@ -22,11 +22,30 @@ from random import randrange
 import asyncio
 import time
 import multiprocessing
-
+import threading
 # pandas version for llama was 1.5.2
 
 SCREENWIDTH = 0.5
 SCREENHEIGHT = 1
+
+
+class ModelRunnerThread(QThread):
+    finished = Signal(object, object, object, object)
+
+    def __init__(self, model, model_input, llm, message_history, markdown_df, parent, rerun):
+        super().__init__()
+        self.model = model
+        self.model_input = model_input
+        self.llm = llm
+        self.message_history = message_history
+        self.markdown_df = markdown_df
+        self.parent = parent
+        self.rerun = rerun
+
+    def run(self):
+        self.message_history, code, self.markdown_df, explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.rerun)
+        self.finished.emit(self.message_history, code, self.markdown_df, explanation)  # Emit results back to the main thread
+
 
 class ChatInterface(QMainWindow):
     def __init__(self):
@@ -112,8 +131,7 @@ No internet connection required.
         self.main_layout.addWidget(self.scroll_area)
         self.main_layout.addWidget(self.file_drop_area)
         self.main_layout.addLayout(bottom_layout)
-        
-        
+
         # Set main layout to central widget
         central_widget.setLayout(self.main_layout)
         #"Write the result of the Python code to a DataFrame and export it as a csv called doData_Output.csv. "
@@ -173,18 +191,73 @@ No internet connection required.
             os.makedirs('work')
         self.work_dir = os.path.join(os.getcwd(), 'work')
 
+     
+    def add_loader(self):
+        self.movie_label = QLabel(self)
+        load_gif_path = resource_path(os.path.join('images', 'load.gif'))
+        self.movie = QMovie(load_gif_path)
+        self.movie_label.setGeometry(400, 400, 250, 250)
+        self.movie.setScaledSize(self.movie_label.size())  
+        self.movie_label.setMovie(self.movie)
+        self.chat_layout.addWidget(self.movie_label)
+        self.movie.start()
+        QApplication.processEvents()
+        self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
+    
 
+    def run_model_with_loader(self):
+        """Runs `run_model` in a non-blocking way while keeping the UI responsive."""
+        self.add_loader()
 
-        if False:
-            self.movie_label = QLabel(self)
-            load_gif_path = resource_path(os.path.join('images', 'load.gif'))
-            self.movie = QMovie(load_gif_path)
-            self.movie_label.setGeometry(400, 400, 250, 250)
-            self.movie.setScaledSize(self.movie_label.size()) 
-            self.movie_label.setMovie(self.movie)
-            self.chat_layout.addWidget(self.movie_label)
-            self.movie.start()
+        # Run `run_model` inside QThread to keep the UI responsive
+        self.run_model_thread = ModelRunnerThread(model, self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
+        self.run_model_thread.finished.connect(self.on_model_finished)  # Connect result handler
+        self.run_model_thread.start()  # Start the model execution in the background
         
+
+    def run_modelX(self):
+        self.message_history, code, self.markdown_df, explanation = model.run_model(
+            self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun
+        )
+        self.remove_loader()
+
+            
+    def remove_loader(self):
+        """Stops and removes the loading GIF."""
+        self.movie.stop()
+        self.chat_layout.removeWidget(self.movie_label)
+        self.movie_label.deleteLater()
+        QApplication.processEvents()  # Final UI refresh
+
+    
+
+    def on_model_finished(self, message_history, code, markdown_df, explanation):
+        """Handles the completion of `run_model`."""
+        self.message_history = message_history
+        self.markdown_df = markdown_df
+        # Do whatever you need with `code` and `explanation`
+
+        self.remove_loader()  # Stop the loading animation
+        self.handle_result()
+
+    
+    def handle_result(self):
+        try:
+            os.remove(self.import_path_rerun_filename)
+        except:
+            pass
+        self.handle_response(self.output_path, self.run_model_thread.code, self.run_model_thread.explanation)
+        self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
+        print('result handled.')
+
+
+
+
+
+
+
+
+
 
 
 
@@ -195,9 +268,6 @@ No internet connection required.
         self.timer = QTimer()
         self.timer.timeout.connect(self.update_text)
         self.timer.start(30)
-
-    
-
         isLabel = False
         self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft)
@@ -209,7 +279,7 @@ No internet connection required.
         #self.label.setMaximumWidth(100)
         self.label.setFixedHeight(50)
         #self.label.setFixedHeight(self.label.sizeHint().height())
-        self.chat_layout.addStretch()  # add some space at the top
+        #self.chat_layout.addStretch()  # add some space at the top
         self.chat_layout.addWidget(self.label)
         #self.chat_layout.addStretch()
         
@@ -702,23 +772,23 @@ No internet connection required.
                 user_label.setText(f"You: {user_input}")
                 size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
                 user_label.setSizePolicy(size_policy)
-                user_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * .8))
+                user_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * 1))
                 user_label.setFixedHeight(user_label.sizeHint().height())
                 self.chat_layout.addWidget(user_label, alignment= Qt.AlignmentFlag.AlignRight)
                 self.input_box.clear()
 
                 print('user says:', user_input)
                 import_path = self.data1_filepath
-                output_path = os.path.join(self.work_dir, 'doData_Output.csv')
-                if os.path.exists(output_path):
+                self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
+                if os.path.exists(self.output_path):
                     print("Howtput exists")
                     # rename doDataFile to something else so when run_model checks if output exists it wont be false positive
-                    import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
-                    os.rename(output_path, import_path_rerun_filename)
-                    import_path = import_path_rerun_filename
+                    self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
+                    os.rename(self.output_path, self.import_path_rerun_filename)
+                    import_path = self.import_path_rerun_filename
                 print('Inputpath:', import_path)
-                print('Outputpath:', output_path)
-                model_input = {"import_file":import_path, "user_input":user_input, "output_path": output_path}
+                print('Outputpath:', self.output_path)
+                self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path}
                 self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
                 data_columns = list(self.data1_trunc.columns)
                 #import asyncio
@@ -729,25 +799,30 @@ No internet connection required.
                 #async for chunk in chatter_chain.astream({"user_input": user_input}):
                 #    print(chunk, end="|", flush=True)
                 self.old_df_markdown = self.markdown_df
-                self.old_message_history = self.message_history
-                self.message_history, code, self.markdown_df, explanation = model.run_model(model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
-                try:
-                    os.remove(import_path_rerun_filename)
-                except:
-                    pass
-                self.handle_response(output_path, code, explanation)
-                
-                #else:
-                #    self.ai_response(chatter_response)
+                self.old_message_history = self.message_history         
 
+
+                self.run_model_with_loader()
+                #self.run_model_thread.wait() 
+                #self.message_history, code, self.markdown_df, explanation = model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
+                #try:
+                #    os.remove(import_path_rerun_filename)
+                #except:
+                #    pass
+                #self.handle_response(output_path, self.run_model_thread.code, self.run_model_thread.explanation)
+                
+                ##else:
+                ##    self.ai_response(chatter_response)
+            
                 # DOESNTWORK
-                # Scroll to the bottom to see the latest messages
-                self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
+                ## Scroll to the bottom to see the latest messages
+                #self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
         except:
             traceback.print_exc()
     
-
-    def ai_response(self, ai_response, font_color='#bea5f0', font_size='16px'):
+    #'#e7dbff', '16px'
+    #font_color='#bea5f0', font_size='16px'
+    def ai_response(self, ai_response, font_color='#e7dbff', font_size='16px'):
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
@@ -802,7 +877,7 @@ def resource_path(relative_path):
 
 
 
-if __name__ == "__main__":
+if __name__ == "__main__": 
     app = QApplication(sys.argv)
     chat_interface = ChatInterface()
     chat_interface.show()

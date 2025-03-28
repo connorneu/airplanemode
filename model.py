@@ -779,8 +779,7 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         else:
             print('Pecurity passed')
             print(code)
-        sys.exit(1)
-        #exec(code, None, globals())
+        exec(code, None, globals())
         print('Code execution complete.')
         isRan = True
         return eval_attempts, message_history, isRan
