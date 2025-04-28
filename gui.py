@@ -165,6 +165,12 @@ No internet connection required.
             """
 
 
+        self.chatter_system_prompt = """You are a helpful assistant who analyzes spreadsheets without sending any data outside of the users computer. You are completely offline and are therefore a secure AI assistant that respects users privacy.
+        You are able to do all kinds of analysis like calculating metrics, reformatting dates, analyzing data, creating formulas, building graphs, and answering questions about data.
+        Your job is to automate the boring tasks they have to do and to help them better understand their data.
+        Encourage them to explore your capabilities by uploading a dataset and asking you to do something."""
+
+
         self.data1 = None
         self.data1_col = None
         self.data1_trunc = None
@@ -177,7 +183,7 @@ No internet connection required.
           "content": self.system_prompt
 
         }]
-        
+        self.chatter_message_history = [{"role": "system", "content": self.chatter_system_prompt}]
         self.docsplits = None
         self.embeddings = None
         self.llm = None
@@ -780,45 +786,52 @@ No internet connection required.
                 self.input_box.clear()
 
                 print('user says:', user_input)
-                import_path = self.data1_filepath
-                self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
-                if os.path.exists(self.output_path):
-                    print("Howtput exists")
-                    # rename doDataFile to something else so when run_model checks if output exists it wont be false positive
-                    self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
-                    os.rename(self.output_path, self.import_path_rerun_filename)
-                    import_path = self.import_path_rerun_filename
-                print('Inputpath:', import_path)
-                print('Outputpath:', self.output_path)
-                self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path}
-                self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
-                data_columns = list(self.data1_trunc.columns)
-                #import asyncio
-                #asyncio.run(model.chatter(user_input, self.llm, self))
-                #chatter_response = model.chatter(user_input, self.llm)
-                #print(chatter_response)
-                #self.psudo_type(chatter_response)
-                #async for chunk in chatter_chain.astream({"user_input": user_input}):
-                #    print(chunk, end="|", flush=True)
-                self.old_df_markdown = self.markdown_df
-                self.old_message_history = self.message_history         
+                ischat = model.is_chatter(user_input, self.llm)
+                print('ischatsays')
+                print(ischat)
+                if 'no' in ischat.lower():
+                    chatter_response, self.chatter_message_history = model.chatter(self.llm, self.chatter_message_history, user_input)
+                    self.psudo_type(chatter_response)
+                else:
+                    import_path = self.data1_filepath
+                    self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
+                    if os.path.exists(self.output_path):
+                        print("Howtput exists")
+                        # rename doDataFile to something else so when run_model checks if output exists it wont be false positive
+                        self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
+                        os.rename(self.output_path, self.import_path_rerun_filename)
+                        import_path = self.import_path_rerun_filename
+                    print('Inputpath:', import_path)
+                    print('Outputpath:', self.output_path)
+                    self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path}
+                    self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
+                    data_columns = list(self.data1_trunc.columns)
+                    #import asyncio
+                    #asyncio.run(model.chatter(user_input, self.llm, self))
+                    #chatter_response = model.chatter(user_input, self.llm)
+                    #print(chatter_response)
+                    #self.psudo_type(chatter_response)
+                    #async for chunk in chatter_chain.astream({"user_input": user_input}):
+                    #    print(chunk, end="|", flush=True)
+                    self.old_df_markdown = self.markdown_df
+                    self.old_message_history = self.message_history         
 
 
-                self.run_model_with_loader()
-                #self.run_model_thread.wait() 
-                #self.message_history, code, self.markdown_df, explanation = model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
-                #try:
-                #    os.remove(import_path_rerun_filename)
-                #except:
-                #    pass
-                #self.handle_response(output_path, self.run_model_thread.code, self.run_model_thread.explanation)
+                    self.run_model_with_loader()
+                    #self.run_model_thread.wait() 
+                    #self.message_history, code, self.markdown_df, explanation = model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
+                    #try:
+                    #    os.remove(import_path_rerun_filename)
+                    #except:
+                    #    pass
+                    #self.handle_response(output_path, self.run_model_thread.code, self.run_model_thread.explanation)
+                    
+                    ##else:
+                    ##    self.ai_response(chatter_response)
                 
-                ##else:
-                ##    self.ai_response(chatter_response)
-            
-                # DOESNTWORK
-                ## Scroll to the bottom to see the latest messages
-                #self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
+                    # DOESNTWORK
+                    ## Scroll to the bottom to see the latest messages
+                    #self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
         except:
             traceback.print_exc()
     

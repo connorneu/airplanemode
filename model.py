@@ -136,13 +136,6 @@ def run_model_with_retreiver(user_input, llm, retriever, message_history, myui):
     return message_history, code
 
 
-def reset_prompt_history_F():
-    message_history = ChatPromptTemplate.from_messages([SystemMessage(content=SYS_INSTRUCTIONS)])
-    message_history.append(SystemMessagePromptTemplate.from_template("This is the DataFrame the user is analyzing: {dataset}"))
-    message_history.append(HumanMessagePromptTemplate.from_template("{input_task}"))
-    return message_history
-
-
 def reset_prompt_history(markdown_df, input_task):
     message_history = [{
         "role": "system",
@@ -171,23 +164,6 @@ def update_messages(message_history, role, message, user_param=None):
         message = message.format(user_param)
     message_history.append({"role": role, "content": message})
     return message_history
-
-
-def chatter(user_input, llm, ui):
-    #ChatPromptTemplate.from_messages([SystemMessage(content=self.system_prompt)])
-    chatter_history = ChatPromptTemplate.from_messages([SystemMessage(content="""You are a helpful assistant who helps user better understand their data.
-                                              You are part of a team of two assistants. Your have a broad knowledge of a lot of things and are good at answering
-                                                users questions. If a user asks a question that will require an analysis of the uploaded data then say 'bananhamock'.
-                                                Otherwise, answer the user and be helpfull and assure them that you are very capable of analyzing their data.""")])
-    chatter_history.append((HumanMessagePromptTemplate.from_template("{user_input}")))
-    chain = chatter_history | llm
-    response = chain.invoke({"user_input": user_input})
-    chatter_history.append(response)
-    return response
-    #async for chunk in chain.astream({"user_input": user_input}):
-    #    print(chunk, end="|", flush=True)
-    #    ui.ai_response(chunk, end="|", flush=True)
-    #from langchain_core.output_parsers import StrOutputParser
 
 
 def calculate_history_length(history, markdown_df, input_task):
@@ -266,7 +242,6 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
     output_path = user_input['output_path']
     if detect_prompt_injection(input_task):
         print('User Injection detected')
-        time.sleep(12)
         return 'System Failure.'
     else:
         print("Prompt injection detection passed.")
@@ -349,6 +324,29 @@ def security_check(code):
             if bad in line:
                 return True
     return False
+
+
+def chatter(llm, chatter_message_history, user_input):
+    timetotal = time.time()
+
+
+def is_chatter(user_input, llm):
+    timetotal = time.time()
+    prompt = "Is the user asking about a specific dataset or are they asking general questions? Respond with only yes or no and nothing else. User Question: \"\"\"{}\"\"\""
+    message = prompt.format(user_input)
+    print('Formated Question')
+    print(message)
+    user_messages = [{"role": "system", "content": message}]
+    response = llm.create_chat_completion(messages=user_messages,
+                                               temperature=0.1)
+    print("---Chatter Response Time %s seconds ---" % (time.time() - timetotal))
+    print('chatter respoinse')
+    print(response)
+    print('cleanchatter')
+    yesno = response['choices'][0]['message']['content']
+    print(yesno)
+    return yesno
+
 
 
 def simple_suggestions(llm, col_headers):
