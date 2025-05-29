@@ -57,9 +57,7 @@ class ChatInterface(QMainWindow):
         self.setWindowTitle("Airplane Mode AI")
         self.screen = QApplication.primaryScreen().size()
         self.setGeometry(100, 100, int(self.screen.width() * SCREENWIDTH), int(self.screen.height() * SCREENHEIGHT))
-        self.setStyleSheet("background-color: #2b2b2b;")
-
-        #self.setGeometry(300, 100, 600, 500)
+        self.setStyleSheet("background-color: #A18F72;")
 
         # Main widget and layout
         central_widget = QWidget()
@@ -68,13 +66,13 @@ class ChatInterface(QMainWindow):
         # Layout for all chat messages
         self.chat_layout = QVBoxLayout()
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.ai_response('Welcome to AirplaneMode AI', '#bea5f0', '24px') #8b4dff
+        self.ai_response('Welcome to AirplaneMode AI', '#FFEB3B', '24px') #8b4dff
         ai_intro = """This AI runs entirely on your computer.
 
 No internet connection required.
 """
-        self.ai_response(ai_intro)
-        self.ai_response('Select a spreadsheet to analyze:', '#e7dbff', '16px')
+        self.ai_response(ai_intro, '#FFA500')
+        self.ai_response('Select a spreadsheet to analyze:', '#FFA500', '16px')
         #self.psudo_type(ai_intro)
         
         # Scroll area to hold chat layout
@@ -83,12 +81,12 @@ No internet connection required.
         chat_container = QWidget()
         chat_container.setLayout(self.chat_layout)
         self.scroll_area.setWidget(chat_container)
-        self.scroll_area.setStyleSheet("background-color: #444444;")
+        self.scroll_area.setStyleSheet("background-color: #1c1c1c;")
         
         # File drop area setup
         self.file_drop_area = QLabel("Click here or drag and drop a file to start", self)
         self.file_drop_area.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.file_drop_area.setStyleSheet("border: 2px dashed #888; padding: 20px; font: 20px 'Ubuntu'; color: #888; background-color: #2b2b2b; color:white;")
+        self.file_drop_area.setStyleSheet("border: 2px dashed #888; padding: 20px; font: 20px 'Ubuntu'; color: #888; background-color: #1c1c1c; color:white;")
         self.file_drop_area.setAcceptDrops(True)
         
         # Input box and submit button setup (initially hidden)
@@ -138,31 +136,42 @@ No internet connection required.
         central_widget.setLayout(self.main_layout)
         #"Write the result of the Python code to a DataFrame and export it as a csv called doData_Output.csv. "
 
-        self.system_prompt = """You are a Python code generating assistant who writes the code to do what the user is asking.
-            The code that you are generating will be used to alter one file called input_file.csv.
-            At the beginning of your code you will always read in input_file.csv as a DataFrame. 
-            The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described.
-            Read the users input prompt and think carefully about what the user is asking.
-            Break apart what they are asking into individual steps and write those steps into code.
-            The code you write must be simple and concise.
-            Do not focus on best coding practice and simply write as few lines of code as possible to accomplish what the user is asking. 
-            Never generate any code to do exception handling or validation of any kind.
-            Since you are analyzing a DataFrame it is extremely important that the column headers be correct in the code that you generate.
-            A DataFrame which has been converted to markdown format will be provided along with the original prompt to allow you to analyze the column headers and what kinds of data are in each column.
-            IMPORTANT: This is a sample DataFrame and is not the actual data.
-            It is a simplified representation of the data that the code you generate will be importing and analyzing.
-            The values in the columns of the simplified data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
-            For example, if the user asks to select all the cars which have a safety rating of two or greater then look at the values in the safety rating column first to see what the format is.
-            In this case, the values in the safety rating column are strings like 2+ or 3+ so the code should select all the strings which contain two instead of a numerical comparison like > 2.
-            Here is one more example for clarity.
-            The user asks to only keep records in which athletes have never been injured.
-            In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
-            Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
-            And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv.
-            Please do not generate anything other than Python code. It is important the your output be as small as possible.
-            
-            import pandas as pd
-            """
+        self.system_prompt = """You are a Python expert who generates code to analyze a spreadsheet. 
+        A user will upload a spreadsheet and you will be given a small sample of that spreadsheet along with the column headers to help with your understanding.
+        They will ask you a question about the data or they will ask you to perform some kind of analysis. 
+        Since their spreadsheet is called file input_file.csv, always start the code by reading input_file.csv as DataFrame.
+        The result of your code should be a DataFrame that best answers the users question or performs the analysis they asked using Python and Pandas.
+        For example, if they ask what is the most popular Product within X and Y Dates then use pandas to perform that calculation and output the result as a csv file.
+        The result of your code must be exported as a csv called doData_output.csv.
+        It's critical that you only output Python code without comments, discussion, or summary.
+        import pandas as pd
+"""
+
+        #self.system_prompt = """You are a Python code generating assistant who writes the code to do what the user is asking.
+        #    The code that you are generating will be used to alter one file called input_file.csv.
+        #    At the beginning of your code you will always read in input_file.csv as a DataFrame. 
+        #    The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described.
+        #    Read the users input prompt and think carefully about what the user is asking.
+        #    Break apart what they are asking into individual steps and write those steps into code.
+        #    The code you write must be simple and concise.
+        #    Do not focus on best coding practice and simply write as few lines of code as possible to accomplish what the user is asking. 
+        #    Never generate any code to do exception handling or validation of any kind.
+        #    Since you are analyzing a DataFrame it is extremely important that the column headers be correct in the code that you generate.
+        #    A DataFrame which has been converted to markdown format will be provided along with the original prompt to allow you to analyze the column headers and what kinds of data are in each column.
+        #    IMPORTANT: This is a sample DataFrame and is not the actual data.
+        #    It is a simplified representation of the data that the code you generate will be importing and analyzing.
+        #    The values in the columns of the simplified data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
+        #    For example, if the user asks to select all the cars which have a safety rating of two or greater then look at the values in the safety rating column first to see what the format is.
+        #    In this case, the values in the safety rating column are strings like 2+ or 3+ so the code should select all the strings which contain two instead of a numerical comparison like > 2.
+        #    Here is one more example for clarity.
+        #    The user asks to only keep records in which athletes have never been injured.
+        #    In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
+        #    Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
+        #    And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv.
+        #    Please do not generate anything other than Python code. It is important the your output be as small as possible.
+        #    
+        #    import pandas as pd
+        #    """
 
 
         self.chatter_system_prompt = """You are a helpful assistant who analyzes spreadsheets without sending any data outside of the users computer. You are completely offline and are therefore a secure AI assistant that respects users privacy.
@@ -531,7 +540,7 @@ No internet connection required.
             self.upload_icon.setVisible(True)
             
             file_label = QLabel(f"File uploaded: {file_path}")
-            file_label.setStyleSheet("color: #ffffff; background-color: #555555; padding: 10px; border-radius: 5px;")
+            file_label.setStyleSheet("color: #ffffff; background-color: #1c1c1c; padding: 10px; border-radius: 5px;")
             file_label.setFixedHeight(file_label.sizeHint().height())
             file_label.setFixedWidth(file_label.sizeHint().width())
             self.chat_layout.addWidget(file_label, alignment= Qt.AlignmentFlag.AlignRight)
@@ -610,7 +619,7 @@ No internet connection required.
         for suggestion in suggestions:
             suggestion = self.newline_suggestion(suggestion)
             button = QPushButton(suggestion)
-            button.setStyleSheet("background-color: rgba(220, 201, 255, .7); color: #1b0f33; padding: 10px; border-radius: 2px; font:14px;")
+            button.setStyleSheet("background-color: #1c1c1c; color: #1b0f33; padding: 10px; border-radius: 2px; font:14px;")
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             button.setSizePolicy(size_policy)
             button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
@@ -626,7 +635,7 @@ No internet connection required.
         button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
         button_layout.addWidget(button)
 
-        button.setStyleSheet("background-color: #2b2b2b; color: #ffffff; padding: 10px; border-radius: 5px; font:14px;")
+        button.setStyleSheet("background-color: #1c1c1c; color: #ffffff; padding: 10px; border-radius: 5px; font:14px;")
 
         button_container = QWidget()
         button_container.setLayout(button_layout)
@@ -638,7 +647,7 @@ No internet connection required.
         user_label = QLabel(f"User selected: {suggestion}")
         print("USER SELECTED SUGGESTION:", suggestion)
         user_label.setStyleSheet(
-            "color: #00ffcc; background-color: #333333; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
+            "color: #00ffcc; background-color: #0A0A0A; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
         )
         user_label.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.chat_layout.addWidget(user_label)
@@ -786,10 +795,11 @@ No internet connection required.
                 self.input_box.clear()
 
                 print('user says:', user_input)
-                ischat = model.is_chatter(user_input, self.llm)
+                #ischat = model.is_chatter(user_input, self.llm)
                 print('ischatsays')
-                print(ischat)
-                if 'no' in ischat.lower():
+                #print(ischat)
+                #if 'no' in ischat.lower():
+                if False:
                     chatter_response, self.chatter_message_history = model.chatter(self.llm, self.chatter_message_history, user_input)
                     self.psudo_type(chatter_response)
                 else:
@@ -841,7 +851,7 @@ No internet connection required.
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
-            ai_label.setStyleSheet(f"color: {font_color}; background-color: #444444; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")
+            ai_label.setStyleSheet(f"color: {font_color}; background-color: #0A0A0A; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")
             ai_label.setWordWrap(True)  # Enable word wrapping
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             ai_label.setSizePolicy(size_policy)
