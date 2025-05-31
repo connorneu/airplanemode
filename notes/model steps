@@ -1,0 +1,38 @@
+Upload data - rag model creates suggestions
+User enters prompt describing what they want:: returns dataset and tiny response
+ -> User downloads result
+ -> User enters another prompt
+    -> Redo analysis
+    -> continue with updated file
+
+
+* can you graph? -> matplotlib show in thread raises error
+* can you chat    
+* if can't handle result -> hide table and ?reset message history?
+
+
+
+sample questions
+    Which finance company is associated with the highest average number of shares purchased per transaction?
+
+    What is the average holding period (in days) between purchase and sale for each company?
+
+    Which reason for purchase occurs most frequently across all records?
+
+    Do certain companies tend to be held longer before being sold?
+
+    Is there a correlation between stock price at purchase and number of shares bought?
+
+📈 Temporal Trends
+
+    What is the trend in the number of purchases over time (e.g., monthly or yearly)?
+
+    Are there more purchases in certain months of the year or around earnings season?
+
+    How often are stocks sold within one year of purchase?
+
+🧠 Investor Strategy
+
+    Which stock has the highest average total shares purchased historically?
+
+    Are certain reasons for purchase associated with longer or shorter holding periods?

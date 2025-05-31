@@ -284,6 +284,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         code = replace_prints(code)
         code = remove_main(code)
         code = force_plot_show(code)
+        code = force_coerce(code)
         eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
         print("RUN MODEL EVAL:", eval_attempts)
         print("DiditRun?", isRan)
@@ -302,9 +303,9 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         explanation = 'I was unable to process your request. Please rephrase your question and try again.'        
     else:
         print('run mode complete.')
-        explanation = 'Your changes have been applied to your data.'
+        #xplanation = 'Your changes have been applied to your data.'
         #if gui.check_machine_competence():
-        #   explanation = generate_description(code, llm)
+        explanation = generate_description(code, llm)
     return message_history, code, markdown_df, explanation
 
 
@@ -389,6 +390,17 @@ f'{col_headers}\n'
     return python_suggestion_list
 
 
+def force_coerce(code):
+    clean_code = ''
+    for line in code.split('\n'):
+        if 'pd.to_datetime(' in line:
+            print("Coercing:", line)
+            if ", errors='coerce'" not in line:
+                line = line.replace(")", ", errors='coerce')")
+                print('coerced:', line)
+        clean_code += line + '\n'
+    return clean_code
+
 def force_plot_show(code):
     if 'import matplotlib.pyplot as plt' in code:
         if 'plt.' in code:
@@ -409,19 +421,29 @@ def check_output_exists(outpath):
 
 
 def generate_description(code, llm):
-    # set max tokens... halicinated and printed all the code
-    prompt_template = PromptTemplate.from_template("""Describe what this code does in 10 words or less. Ignore file importing, 
-                                                   exporting, exception handling, and general code structure. Just tell me what
-                                                   this codes main purpose is. Also, phrase your statement as if you did it. For
-                                                   example "I filtered your dataset for rows that only contained..."
-                                                   {code}""")
-    print("REALTALK")
-    #s = prompt_template.format(code=code)
-    chain = prompt_template | llm
-    response = chain.invoke({"code": code})
-    print("Code Prompt:")
+    startime = time.time()
+    codesample = """import pandas as pd
+
+# Read the input file
+df = pd.read_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/Stock_Purchase_Data.csv')
+
+# Remove the second letter from each company name
+df['Name'] = df['Name'].str.replace(r'.(.)', r'\1', regex=True)
+
+# Save the result to a new CSV file
+df.to_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/doData_Output.csv', index=False)"""
+
+    message_history = [{"role": "system", "content": f"Summarize the code in 3 words. Ignore reading, writing, or code structure. Just describe the core purpose of what the code is accomplishing in 3 words. For example, if the code was {codesample} then your response would be: Removed alternating characters"},
+                       {"role": "user", "content": code}]
+    response = llm.create_chat_completion(messages=message_history,
+                                            temperature=0.1)
+    print("---Generated code description %s seconds ---" % (time.time() - startime))
+    print("Response:")
     print(response)
-    return response
+    response_description = response['choices'][0]['message']['content']
+    print("Description of code")
+    print(response_description)
+    return response_description
 
 
 def no_file_generated(llm, message_history, markdown_df, code, input_task, output_path):

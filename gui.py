@@ -23,6 +23,7 @@ import asyncio
 import time
 import multiprocessing
 import threading
+import random
 # pandas version for llama was 1.5.2
 
 SCREENWIDTH = 0.5
@@ -44,8 +45,9 @@ class ModelRunnerThread(QThread):
         self.code = None
         self.explanation = None
 
+
     def run(self):
-        self.message_history, code, self.markdown_df, explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.rerun)
+        self.message_history, code, self.markdown_df, self.explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.rerun)
         self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)  # Emit results back to the main thread
 
 
@@ -64,7 +66,7 @@ class ChatInterface(QMainWindow):
         self.setCentralWidget(central_widget)
         
         # Layout for all chat messages
-        self.chat_layout = QVBoxLayout()
+        self.chat_layout = QVBoxLayout()    
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.ai_response('Welcome to AirplaneMode AI', '#FFEB3B', '24px') #8b4dff
         ai_intro = """This AI runs entirely on your computer.
@@ -206,6 +208,13 @@ No internet connection required.
         # create directory for working files
         if not os.path.exists('work'):
             os.makedirs('work')
+        else:
+            #if exist clear
+            for filename in os.listdir('work'):
+                file_path = os.path.join('work', filename)
+                if os.path.isfile(file_path):
+                    os.remove(file_path)
+            print('work dir cleared')
         self.work_dir = os.path.join(os.getcwd(), 'work')
 
      
@@ -219,24 +228,21 @@ No internet connection required.
         self.chat_layout.addWidget(self.movie_label)
         self.movie.start()
         QApplication.processEvents()
-        self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
+        QTimer.singleShot(0, self.scroll_to_bottom)
     
+
+    def scroll_to_bottom(self):
+        bar = self.scroll_area.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
 
     def run_model_with_loader(self):
         """Runs `run_model` in a non-blocking way while keeping the UI responsive."""
         self.add_loader()
-
         # Run `run_model` inside QThread to keep the UI responsive
         self.run_model_thread = ModelRunnerThread(model, self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
         self.run_model_thread.finished.connect(self.on_model_finished)  # Connect result handler
         self.run_model_thread.start()  # Start the model execution in the background
-        
-
-    def run_modelX(self):
-        self.message_history, code, self.markdown_df, explanation = model.run_model(
-            self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun
-        )
-        self.remove_loader()
 
             
     def remove_loader(self):
@@ -247,13 +253,11 @@ No internet connection required.
         QApplication.processEvents()  # Final UI refresh
 
     
-
     def on_model_finished(self, message_history, code, markdown_df, explanation):
         """Handles the completion of `run_model`."""
         self.message_history = message_history
         self.markdown_df = markdown_df
-        # Do whatever you need with `code` and `explanation`
-
+        
         self.remove_loader()  # Stop the loading animation
         self.handle_result()
 
@@ -269,15 +273,6 @@ No internet connection required.
 
 
 
-
-
-
-
-
-
-
-
-
     def psudo_type(self, text):
         self.text = text
         print(self.text)
@@ -288,7 +283,7 @@ No internet connection required.
         isLabel = False
         self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        self.label.setStyleSheet("color: #e7dbff; background-color: #444444; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
+        self.label.setStyleSheet("color: #FFA500; background-color: #1c1c1c; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
         self.label.setWordWrap(True)
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.label.setSizePolicy(size_policy)
@@ -828,6 +823,7 @@ No internet connection required.
 
 
                     self.run_model_with_loader()
+                    
                     #self.run_model_thread.wait() 
                     #self.message_history, code, self.markdown_df, explanation = model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
                     #try:
@@ -847,7 +843,7 @@ No internet connection required.
     
     #'#e7dbff', '16px'
     #font_color='#bea5f0', font_size='16px'
-    def ai_response(self, ai_response, font_color='#e7dbff', font_size='16px'):
+    def ai_response(self, ai_response, font_color='#FFA500', font_size='16px'):
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
@@ -875,7 +871,12 @@ No internet connection required.
             #self.message_history = ChatPromptTemplate.from_messages([SystemMessage(content=self.system_prompt)])
             self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt)
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
-            self.psudo_type(explanation)           
+            #self.psudo_type(explanation)
+            QApplication.processEvents()
+            QTimer.singleShot(0, self.scroll_to_bottom)   
+            self.psudo_type(explanation)  
+            #QApplication.processEvents()     
+            #QTimer.singleShot(0, self.scroll_to_bottom)    
         except Exception as e:
             print("ERROR IN GUI - Rs")
             exc_type, exc_obj, exc_tb = sys.exc_info()
