@@ -918,7 +918,7 @@ def build_retriever(docsplits, embeddings):
     return retriever
 
 
-def suggest_actions(df):
+def suggest_actions_rag(llm, df):
     print('chunking data')
     md_df = df.to_markdown()
     docsplits = chunck_data(md_df)
@@ -952,6 +952,35 @@ def suggest_actions(df):
     print(results['answer'])
     return results['answer'], docsplits, embeddings, llm, retriever, md_df
 
+def generate_suggestions(llm, df):
+    start_suggestions = time.time()
+    suggestion_prompt = """You are an extremely inteligent assistant who is very good at analyzing and modifying datasets.
+    You are able to perform automation tasks such as modifying values in cells, filtering data based on complex criteria, creating new data, and converting data.
+    You are also able to perform different kinds of analysis. For example, determining the relationship between several columns, plotting the values, and performing calculations using one or more columns.
+    Anything that can be done using Python's Pandas you are able to do.
+    The user will upload a small sample of their data and you must share with them 3 examples of the kinds of analysis and automation that you can do.
+    Look at the column headers and the small subset of their data that is included and create a Python list of 3 examples that will help them understand your ability to help them save time and facilitate understanding.
+    Here is an example of the suggestions you will make in the format required. Of course, you will change the examples to match with the sample data they will upload:
+    ['Select all sales between Jan 01 and March 31 that have an expected revenue between $10,000 and 25,000.', 'Which product type has the highest average cost?', 'Remove all dashes from the values in column Product Code.']"""
+    message_history = [{"role": "system", "content": suggestion_prompt}, {"role": "user", "content": df}]
+    response = llm.create_chat_completion(messages=message_history, temperature=0.8)
+    print("---Generated suggestion %s seconds ---" % (time.time() - start_suggestions))
+    print("Response:")
+    print(response)
+    suggestions = response['choices'][0]['message']['content']
+    print('suggestions')
+    print(suggestions)
+    suggestions = clean_suggestions(suggestions)
+    return suggestions
 
-# NOTES
-# add validation model to ensure that no files are accessed outside /work directory
+
+def clean_suggestions(suggestions):
+    try:
+        match = re.search(r'\[.*?\]', suggestions)
+        result = match.group(0)
+        print('cleaned:', result)
+        return result
+    except:
+        print("Failed to clean suggestions.")
+        traceback.format_exc()
+        return suggestions

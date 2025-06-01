@@ -51,6 +51,23 @@ class ModelRunnerThread(QThread):
         self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)  # Emit results back to the main thread
 
 
+class SuggestionRunnerThread(QThread):
+    finished = Signal(object)
+
+    def __init__(self, model, llm, df, parent):
+        super().__init__()
+        self.model = model
+        self.llm = llm
+        self.df = df
+        self.parent = parent
+        self.suggestions = None
+
+
+    def run(self):
+        self.suggestions = self.model.generate_suggestions(self.llm, self.df)
+        self.finished.emit(self.suggestions)  # Emit results back to the main thread
+
+
 class ChatInterface(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -59,7 +76,13 @@ class ChatInterface(QMainWindow):
         self.setWindowTitle("Airplane Mode AI")
         self.screen = QApplication.primaryScreen().size()
         self.setGeometry(100, 100, int(self.screen.width() * SCREENWIDTH), int(self.screen.height() * SCREENHEIGHT))
-        self.setStyleSheet("background-color: #A18F72;")
+
+        frame_geometry = self.frameGeometry()
+        center_point = QApplication.primaryScreen().availableGeometry().center()
+        frame_geometry.moveCenter(center_point)
+        self.move(frame_geometry.topLeft())
+        
+        self.setStyleSheet("background-color:#dbbb88;border-radius: 15px;")
 
         # Main widget and layout
         central_widget = QWidget()
@@ -68,13 +91,13 @@ class ChatInterface(QMainWindow):
         # Layout for all chat messages
         self.chat_layout = QVBoxLayout()    
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.ai_response('Welcome to AirplaneMode AI', '#FFEB3B', '24px') #8b4dff
-        ai_intro = """This AI runs entirely on your computer.
+        self.ai_response('Airplane Mode AI:', '#FFEB3B', '18px') #8b4dff
+        ai_intro = """This AI runs privately on your computer.
 
-No internet connection required.
+Select a dataset to begin.
 """
         self.ai_response(ai_intro, '#FFA500')
-        self.ai_response('Select a spreadsheet to analyze:', '#FFA500', '16px')
+        #self.ai_response('Select a spreadsheet to analyze:', '#FFA500', '16px')
         #self.psudo_type(ai_intro)
         
         # Scroll area to hold chat layout
@@ -118,7 +141,7 @@ No internet connection required.
         self.upload_icon.setIconSize(QPixmap("upload_icon.png").size())
         self.upload_icon.clicked.connect(self.upload_additional_file)
         self.upload_icon.setVisible(False)
-        self.upload_icon.setText('Upload New File')
+        self.upload_icon.setText('Upload New File / Restart')
         self.upload_icon.setStyleSheet("color: white; font: 14px 'Ubuntu';")
         self.upload_icon.setFixedHeight(28)
 
@@ -236,6 +259,14 @@ No internet connection required.
         bar.setValue(bar.maximum())
 
 
+    def run_suggestion_with_loader(self):
+        self.add_loader()
+        print('start suggestion')
+        self.run_suggestion_thread = SuggestionRunnerThread(model, self.llm, self.tiny_df, self)
+        self.run_suggestion_thread.finished.connect(self.on_suggestions_finished)
+        self.run_suggestion_thread.start()
+
+
     def run_model_with_loader(self):
         """Runs `run_model` in a non-blocking way while keeping the UI responsive."""
         self.add_loader()
@@ -262,6 +293,14 @@ No internet connection required.
         self.handle_result()
 
     
+    def on_suggestions_finished(self, suggestions):
+        """Handles the completion of `run_model`."""
+        self.suggestions = suggestions
+        self.remove_loader() 
+        self.handle_suggestions() 
+
+
+    
     def handle_result(self):
         try:
             os.remove(self.import_path_rerun_filename)
@@ -271,6 +310,25 @@ No internet connection required.
         self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
         print('result handled.')
 
+
+    def handle_suggestions(self):
+        try:
+            suggestions = ast.literal_eval(self.suggestions)
+            suggestions = [n.strip() for n in suggestions]
+            isSuggestion_success = True
+            print("suggestion success")
+        except:
+            print('SUggestion FAILED')
+            print(suggestions)
+            trycount += 1
+        if not isSuggestion_success:
+            print("Default suggestions")
+            suggestions = ['Select all sales between Jan 01 and March 31 that have an expected revenue between $10,000 and 25,000.',
+                        'Which product type has the highest average cost?',
+                        'Remove all dashes from the values in column Product Code.']                                         
+        self.display_data_preview(self.data1)                
+        self.ai_response("Nice Data! Here are some ideas of what to do next.") 
+        self.display_suggestion_buttons(suggestions)                                                 
 
 
     def psudo_type(self, text):
@@ -548,46 +606,15 @@ No internet connection required.
                 self.data1.to_csv(self.data1_filepath, index=False)
                 self.data1_trunc = self.minimize_embedded_df(self.data1)
                 self.data1_col = list(self.data1.columns)    
-                #self.llm = model.build_llm()
                 self.llm = model.build_llm_cpp()
                 self.markdown_df = self.data1_trunc.to_markdown()
-                self.tiny_markdown_df = self.tiny_markdown_df(self.data1)
+                self.tiny_df = self.tiny_markdown_df(self.data1)
                 print("Tiny Markdown")
-                print(self.tiny_markdown_df)
-                #if not check_machine_competence():
-                if True:
-                    print("No RAG")
-                    isSuggestion_success = False
-                    trycount = 3
-                    #nonrag_suggestions = model.simple_suggestions(self.llm, self.tiny_markdown_df)                    
-                else:
-                    suggestions, self.docsplits, self.embeddings, self.llm, self.retriever, self.markdown_df = model.suggest_actions(self.data1_trunc)
-                    trycount = 0
-                    isSuggestion_success = False
-                while trycount < 3:
-                    try:
-                        nonrag_suggestions = ast.literal_eval(nonrag_suggestions)
-                        nonrag_suggestions = [n.strip() for n in nonrag_suggestions]
-                        isSuggestion_success = True
-                        print("great success")
-                        break
-                    except:
-                        print('SUggestion FAILED', trycount)
-                        print(nonrag_suggestions)
-                        trycount += 1
-                print("THIS IS")
-                #print(nonrag_suggestions)
-                if not isSuggestion_success:
-                #if False:
-                    print("Defaulting to nonrag_suggestions")
-                    nonrag_suggestions = ['Filter your dataset to based on complicated requirements or else lose all things',
-                                'Discover relationships between different columns',
-                                'Create graphs and plots']                         
-                     
-                self.display_data_preview(data)                
-                self.ai_response("Nice Data! Here are some ideas of what to do next.") 
-                self.display_suggestion_buttons(nonrag_suggestions)                                                 
-                print("--- Read Time %s seconds ---" % (time.time() - timeread))
+                print(self.tiny_df)
+                isSuggestion_success = False
+                trycount = 0
+                #suggestions = model.generate_suggestions(self.llm, self.tiny_df)        
+                self.run_suggestion_with_loader()
             except Exception as e:
                 traceback.print_exc()
                 # Display an error message if the file could not be read
@@ -614,7 +641,7 @@ No internet connection required.
         for suggestion in suggestions:
             suggestion = self.newline_suggestion(suggestion)
             button = QPushButton(suggestion)
-            button.setStyleSheet("background-color: #1c1c1c; color: #1b0f33; padding: 10px; border-radius: 2px; font:14px;")
+            button.setStyleSheet("background-color: #1c1c1c; color: #dbbb88; padding: 10px; border-radius: 2px; font:14px;")
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             button.setSizePolicy(size_policy)
             button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
@@ -630,7 +657,7 @@ No internet connection required.
         button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
         button_layout.addWidget(button)
 
-        button.setStyleSheet("background-color: #1c1c1c; color: #ffffff; padding: 10px; border-radius: 5px; font:14px;")
+        button.setStyleSheet("background-color: #1c1c1c; color: #dbbb88; padding: 10px; border-radius: 5px; font:14px;")
 
         button_container = QWidget()
         button_container.setLayout(button_layout)
@@ -768,7 +795,10 @@ No internet connection required.
 
 
     def upload_additional_file(self):
-        # Open file dialog for additional file upload
+        for filename in os.listdir('work'):
+                file_path = os.path.join('work', filename)
+                if os.path.isfile(file_path):
+                    os.remove(file_path)
         self.open_file_dialog()
 
 
@@ -778,7 +808,7 @@ No internet connection required.
             if user_input.strip():
                 user_label = QLabel()
                 user_label.setStyleSheet(
-                    "color: #00ffcc; background-color: #333333; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
+                    "color: #ffe1ad; background-color: #333333; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
                 )
                 user_label.setWordWrap(True)
                 user_label.setText(f"You: {user_input}")
@@ -820,34 +850,17 @@ No internet connection required.
                     #    print(chunk, end="|", flush=True)
                     self.old_df_markdown = self.markdown_df
                     self.old_message_history = self.message_history         
-
-
                     self.run_model_with_loader()
-                    
-                    #self.run_model_thread.wait() 
-                    #self.message_history, code, self.markdown_df, explanation = model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
-                    #try:
-                    #    os.remove(import_path_rerun_filename)
-                    #except:
-                    #    pass
-                    #self.handle_response(output_path, self.run_model_thread.code, self.run_model_thread.explanation)
-                    
-                    ##else:
-                    ##    self.ai_response(chatter_response)
-                
-                    # DOESNTWORK
-                    ## Scroll to the bottom to see the latest messages
-                    #self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
+
         except:
             traceback.print_exc()
-    
-    #'#e7dbff', '16px'
-    #font_color='#bea5f0', font_size='16px'
+
+
     def ai_response(self, ai_response, font_color='#FFA500', font_size='16px'):
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
-            ai_label.setStyleSheet(f"color: {font_color}; background-color: #0A0A0A; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")
+            ai_label.setStyleSheet(f"color: {font_color}; background-color: #1c1c1c; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")
             ai_label.setWordWrap(True)  # Enable word wrapping
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             ai_label.setSizePolicy(size_policy)
@@ -868,20 +881,15 @@ No internet connection required.
                 self.data1_result = self.data1
             self.display_result_data(self.data1_result)
             self.rerun = True
-            #self.message_history = ChatPromptTemplate.from_messages([SystemMessage(content=self.system_prompt)])
             self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt)
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
-            #self.psudo_type(explanation)
             QApplication.processEvents()
             QTimer.singleShot(0, self.scroll_to_bottom)   
             self.psudo_type(explanation)  
-            #QApplication.processEvents()     
-            #QTimer.singleShot(0, self.scroll_to_bottom)    
         except Exception as e:
             print("ERROR IN GUI - Rs")
             exc_type, exc_obj, exc_tb = sys.exc_info()
             traceback.print_exc()
-            #model.rerun_after_error(code, exc_obj)
 
 
 def check_machine_competence():
