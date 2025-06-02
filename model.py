@@ -232,7 +232,7 @@ def detect_prompt_injection(user_input):
     return False
 
 
-def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_attempts = 0):
+def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, eval_attempts = 0):
     print("MARKDOWNDF")
     print(markdown_df)
     global ui
@@ -283,7 +283,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, rerun, eval_a
         code = find_print_line_commas(code)
         code = replace_prints(code)
         code = remove_main(code)
-        code = force_plot_show(code)
+        #code = force_plot_show(code)
+        code = remove_show_plot(code, work_dir)
         code = force_coerce(code)
         eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
         print("RUN MODEL EVAL:", eval_attempts)
@@ -413,6 +414,24 @@ def force_plot_show(code):
                 print(code)
     return code
 
+
+def remove_show_plot(code, work_dir):
+    code_clean = ''
+    if 'import matplotlib.pyplot as plt' in code:
+        for line in code.split('\n'):
+            if 'plt.show()' in line or 'plt.savefig' in line:
+                pass
+            else:
+                code_clean += line + '\n'
+        plt_path = os.path.join(work_dir, 'doData_output_pic.png')
+        code_clean += '\n' + f"plt.savefig(\'" + plt_path + "\')"
+        print('chig')
+        print(code_clean)
+        return code_clean
+    else:
+        return code
+
+
 def check_output_exists(outpath):
     if os.path.isfile(outpath):
         return True
@@ -526,8 +545,10 @@ def add_back_output_pathF(code, output_path):
 
 
 def add_back_output_path(code, output_path):
+    if 'to_csv(' not in code and 'savefig' not in code:
+        raise Exception("This don't output nothing.")
     code_clean = ''
-    lines = code.split('\n')
+    lines = code.split('\n') 
     for line in lines:
         if '.to_csv(' in line:
             #if output_path not in line:
@@ -961,7 +982,8 @@ def generate_suggestions(llm, df):
     The user will upload a small sample of their data and you must share with them 3 examples of the kinds of analysis and automation that you can do.
     Look at the column headers and the small subset of their data that is included and create a Python list of 3 examples that will help them understand your ability to help them save time and facilitate understanding.
     Here is an example of the suggestions you will make in the format required. Of course, you will change the examples to match with the sample data they will upload:
-    ['Select all sales between Jan 01 and March 31 that have an expected revenue between $10,000 and 25,000.', 'Which product type has the highest average cost?', 'Remove all dashes from the values in column Product Code.']"""
+    ['Select all sales between Jan 01 and March 31 that have an expected revenue between $10,000 and 25,000.', 'Which product type has the highest average cost?', 'Remove all dashes from the values in column Product Code.']
+    The output that you produce will be passed directly to a Python interpreter. If you do not format the suggestions as a Python list the process will fail."""
     message_history = [{"role": "system", "content": suggestion_prompt}, {"role": "user", "content": df}]
     response = llm.create_chat_completion(messages=message_history, temperature=0.8)
     print("---Generated suggestion %s seconds ---" % (time.time() - start_suggestions))

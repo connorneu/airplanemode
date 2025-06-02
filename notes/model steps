@@ -4,7 +4,7 @@ User enters prompt describing what they want:: returns dataset and tiny response
  -> User enters another prompt
     -> Redo analysis
     -> continue with updated file 
-        -> fuckit just upload a new file ! add download button
+        -> fuckit just upload a new file
 
 ## add download button ! 
 
@@ -12,42 +12,22 @@ User enters prompt describing what they want:: returns dataset and tiny response
 * can you chat    ! fuck chat
 * on failure -> hide table and ?reset message history?
 
-#1c1c1c
 
-message_history.append({"role": role, "content": message})
+save to work dir
+load pic
+maybe remove original system prompt from everytime
 
-        response = llm.create_chat_completion(messages=message_history,
-                                               temperature=0.1)
-        print("---First Response Time %s seconds ---" % (time.time() - firststart))
-        print("Response:")
-        print(response)
-        response_code = response['choices'][0]['message']['content']
+didnt tocsv or topng just made pandas plot in 2 lines
+--> needs either to_csv or savefig
+_. happens a lot fuck
 
+import pandas as pd
 
+# Read the input file
+df = pd.read_csv('input_file.csv')
 
+# Convert Start_Date to datetime
+df['Start_Date'] = pd.to_datetime(df['Start_Date'], format='%d/%m/%Y')
 
-
-sample questions
-    Which finance company is associated with the highest average number of shares purchased per transaction?
-
-    What is the average holding period (in days) between purchase and sale for each company?
-
-    Which reason for purchase occurs most frequently across all records?
-
-    Do certain companies tend to be held longer before being sold?
-
-    Is there a correlation between stock price at purchase and number of shares bought?
-
-📈 Temporal Trends
-
-    What is the trend in the number of purchases over time (e.g., monthly or yearly)?
-
-    Are there more purchases in certain months of the year or around earnings season?
-
-    How often are stocks sold within one year of purchase?
-
-🧠 Investor Strategy
-
-    Which stock has the highest average total shares purchased historically?
-
-    Are certain reasons for purchase associated with longer or shorter holding periods?
+# Plot Start_Date and Data Value
+df.plot(x='Start_Date', y='Data_Value', kind='line')

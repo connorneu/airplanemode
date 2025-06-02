@@ -33,7 +33,7 @@ SCREENHEIGHT = 1
 class ModelRunnerThread(QThread):
     finished = Signal(object, object, object, object)
 
-    def __init__(self, model, model_input, llm, message_history, markdown_df, parent, rerun):
+    def __init__(self, model, model_input, llm, message_history, markdown_df, parent, work_dir):
         super().__init__()
         self.model = model
         self.model_input = model_input
@@ -41,13 +41,13 @@ class ModelRunnerThread(QThread):
         self.message_history = message_history
         self.markdown_df = markdown_df
         self.parent = parent
-        self.rerun = rerun
+        self.work_dir = work_dir
         self.code = None
         self.explanation = None
 
 
     def run(self):
-        self.message_history, code, self.markdown_df, self.explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.rerun)
+        self.message_history, self.code, self.markdown_df, self.explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.work_dir)
         self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)  # Emit results back to the main thread
 
 
@@ -271,7 +271,7 @@ Select a dataset to begin.
         """Runs `run_model` in a non-blocking way while keeping the UI responsive."""
         self.add_loader()
         # Run `run_model` inside QThread to keep the UI responsive
-        self.run_model_thread = ModelRunnerThread(model, self.model_input, self.llm, self.message_history, self.markdown_df, self, self.rerun)
+        self.run_model_thread = ModelRunnerThread(model, self.model_input, self.llm, self.message_history, self.markdown_df, self, self.work_dir)
         self.run_model_thread.finished.connect(self.on_model_finished)  # Connect result handler
         self.run_model_thread.start()  # Start the model execution in the background
 
@@ -288,9 +288,11 @@ Select a dataset to begin.
         """Handles the completion of `run_model`."""
         self.message_history = message_history
         self.markdown_df = markdown_df
-        
+        isPlot = False
+        if 'import matplotlib.pyplot as plt' in code:
+            isPlot = True
         self.remove_loader()  # Stop the loading animation
-        self.handle_result()
+        self.handle_result(isPlot)
 
     
     def on_suggestions_finished(self, suggestions):
@@ -301,12 +303,12 @@ Select a dataset to begin.
 
 
     
-    def handle_result(self):
+    def handle_result(self, isPlot):
         try:
             os.remove(self.import_path_rerun_filename)
         except:
             pass
-        self.handle_response(self.output_path, self.run_model_thread.code, self.run_model_thread.explanation)
+        self.handle_response(self.output_path, self.run_model_thread.code, self.run_model_thread.explanation, isPlot)
         self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum())
         print('result handled.')
 
@@ -610,10 +612,7 @@ Select a dataset to begin.
                 self.markdown_df = self.data1_trunc.to_markdown()
                 self.tiny_df = self.tiny_markdown_df(self.data1)
                 print("Tiny Markdown")
-                print(self.tiny_df)
-                isSuggestion_success = False
-                trycount = 0
-                #suggestions = model.generate_suggestions(self.llm, self.tiny_df)        
+                print(self.tiny_df) 
                 self.run_suggestion_with_loader()
             except Exception as e:
                 traceback.print_exc()
@@ -760,11 +759,11 @@ Select a dataset to begin.
 
 
         # Reset
-        #download_button = QPushButton()
-        #download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
-        #download_button.setText('Not what you wanted? Press to RESET')
-        #download_button.setIcon(QIcon("download_icon.png"))  # Replace with the path to your download icon
-        #download_button.setToolTip("Reset")
+        download_button = QPushButton()
+        download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
+        download_button.setText('Download')
+        download_button.setIcon(QIcon("download_icon.png"))  # Replace with the path to your download icon
+        download_button.setToolTip("Download dataset")
         #download_button.clicked.connect(self.reset_result)
 
 
@@ -856,6 +855,29 @@ Select a dataset to begin.
             traceback.print_exc()
 
 
+    def display_png_in_chat_layout(self, image_path):
+        image_label = QLabel()
+        pixmap = QPixmap(image_path)
+
+        if pixmap.isNull():
+            print(f"Failed to load image: {image_path}")
+            return
+
+        # Optionally scale the image to fit max width
+        max_width = int((int(self.screen.width() * SCREENWIDTH)) * 0.45)
+        if pixmap.width() > max_width:
+            pixmap = pixmap.scaledToWidth(max_width, Qt.SmoothTransformation)
+
+        image_label.setPixmap(pixmap)
+        image_label.setAlignment(Qt.AlignLeft)
+        image_label.setStyleSheet("padding: 5px; background-color: #1c1c1c; border-radius: 5px;")
+
+        size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        image_label.setSizePolicy(size_policy)
+
+        self.chat_layout.addWidget(image_label)
+
+
     def ai_response(self, ai_response, font_color='#FFA500', font_size='16px'):
         try:
             ai_label = QLabel(ai_response)
@@ -871,7 +893,7 @@ Select a dataset to begin.
             print('Failed to print.')
 
     
-    def handle_response(self, output_path, code, explanation):
+    def handle_response(self, output_path, code, explanation, isPlot):
         try:
             print("RESULT PATH")
             print(output_path)
@@ -879,7 +901,10 @@ Select a dataset to begin.
                 self.data1_result = pd.read_csv(output_path, on_bad_lines='skip')                
             except:
                 self.data1_result = self.data1
-            self.display_result_data(self.data1_result)
+            if isPlot:
+                self.display_png_in_chat_layout(os.path.join(self.work_dir, 'display_png_in_chat_layout.png'))
+            else:
+                self.display_result_data(self.data1_result)
             self.rerun = True
             self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt)
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
