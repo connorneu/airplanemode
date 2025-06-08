@@ -902,7 +902,7 @@ Select a dataset to begin.
             except:
                 self.data1_result = self.data1
             if isPlot:
-                self.display_png_in_chat_layout(os.path.join(self.work_dir, 'display_png_in_chat_layout.png'))
+                self.display_png_in_chat_layout(os.path.join(self.work_dir, 'doData_output_pic.png'))
             else:
                 self.display_result_data(self.data1_result)
             self.rerun = True

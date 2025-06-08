@@ -19,8 +19,7 @@ maybe remove original system prompt from everytime
 
 didnt tocsv or topng just made pandas plot in 2 lines
 --> needs either to_csv or savefig
-_. happens a lot fuck
-
+? how to handle pandas plot
 import pandas as pd
 
 # Read the input file
@@ -31,3 +30,13 @@ df['Start_Date'] = pd.to_datetime(df['Start_Date'], format='%d/%m/%Y')
 
 # Plot Start_Date and Data Value
 df.plot(x='Start_Date', y='Data_Value', kind='line')
+
+
+TODAY
+-stress test plot
+-consecutive prompts (remove lines from plot)
+-download button
+
+!i dont love the suggestions - not capturing use case properly - 
+   need more complicated suggesions not jsut remove slash
+    maybe more suggestions (i think this is it)

@@ -284,7 +284,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, eva
         code = replace_prints(code)
         code = remove_main(code)
         #code = force_plot_show(code)
-        code = remove_show_plot(code, work_dir)
+        code = force_save_fig(code, work_dir)
         code = force_coerce(code)
         eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
         print("RUN MODEL EVAL:", eval_attempts)
@@ -415,19 +415,33 @@ def force_plot_show(code):
     return code
 
 
-def remove_show_plot(code, work_dir):
-    code_clean = ''
-    if 'import matplotlib.pyplot as plt' in code:
-        for line in code.split('\n'):
-            if 'plt.show()' in line or 'plt.savefig' in line:
+def remove_line(code, badline):
+    clean = ''
+    for line in code.split('\n'):
+            if badline in line:
                 pass
             else:
-                code_clean += line + '\n'
+                clean += line + '\n'
+    return clean
+
+
+def force_save_fig(code, work_dir):
+    if '.plot(' in code:
+        print('we are plotting')
+        if 'import matplotlib.pyplot as plt' not  in code:
+            code = 'import matplotlib.pyplot as plt' + '\n' + code
+        code = remove_line(code, 'plt.show()')
+        code = remove_line(code, 'plt.savefig')
+        #for line in code.split('\n'):
+        #    if 'plt.show()' in line or 'plt.savefig' in line:
+        #        pass
+        #    else:
+        #        code_clean += line + '\n'
         plt_path = os.path.join(work_dir, 'doData_output_pic.png')
-        code_clean += '\n' + f"plt.savefig(\'" + plt_path + "\')"
+        code += '\n' + f"plt.savefig(\'" + plt_path + "\')"
         print('chig')
-        print(code_clean)
-        return code_clean
+        print(code)
+        return code
     else:
         return code
 
