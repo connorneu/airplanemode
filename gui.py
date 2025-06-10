@@ -24,6 +24,7 @@ import time
 import multiprocessing
 import threading
 import random
+import shutil
 # pandas version for llama was 1.5.2
 
 SCREENWIDTH = 0.5
@@ -227,6 +228,7 @@ Select a dataset to begin.
         self.rerun = False
         self.old_message_history = None
         self.old_df_markdown = None
+        self.prev_filepath = None
 
         # create directory for working files
         if not os.path.exists('work'):
@@ -605,6 +607,7 @@ Select a dataset to begin.
                 self.data1 = data.copy()
                 path, filename = os.path.split(file_path)
                 self.data1_filepath = os.path.join(self.work_dir, filename)
+                self.prev_filepath = self.data1_filepath
                 self.data1.to_csv(self.data1_filepath, index=False)
                 self.data1_trunc = self.minimize_embedded_df(self.data1)
                 self.data1_col = list(self.data1.columns)    
@@ -770,7 +773,7 @@ Select a dataset to begin.
         # Layout for the table and download button
         table_layout = QVBoxLayout()
         table_layout.addWidget(table)
-        #table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignRight)
+        table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignRight)
 
 
         # Align the table to the left in the chat layout
@@ -827,17 +830,20 @@ Select a dataset to begin.
                     chatter_response, self.chatter_message_history = model.chatter(self.llm, self.chatter_message_history, user_input)
                     self.psudo_type(chatter_response)
                 else:
-                    import_path = self.data1_filepath
+                    import_path = self.data1_filepath                    
                     self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
                     if os.path.exists(self.output_path):
                         print("Howtput exists")
                         # rename doDataFile to something else so when run_model checks if output exists it wont be false positive
+                        self.prev_filepath = os.path.join(self.work_dir, 'doData_Output_prev.csv')
+                        shutil.copyfile(self.output_path, self.prev_filepath)
                         self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
                         os.rename(self.output_path, self.import_path_rerun_filename)
                         import_path = self.import_path_rerun_filename
                     print('Inputpath:', import_path)
                     print('Outputpath:', self.output_path)
-                    self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path}
+                    print('previouslyon:', self.prev_filepath)
+                    self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
                     self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
                     data_columns = list(self.data1_trunc.columns)
                     #import asyncio
@@ -906,7 +912,7 @@ Select a dataset to begin.
             else:
                 self.display_result_data(self.data1_result)
             self.rerun = True
-            self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt)
+            #self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt) # wtf is this
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
             QApplication.processEvents()
             QTimer.singleShot(0, self.scroll_to_bottom)   
@@ -940,6 +946,4 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     chat_interface = ChatInterface()
     chat_interface.show()
-    
-
     sys.exit(app.exec())

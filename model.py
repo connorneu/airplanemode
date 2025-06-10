@@ -137,6 +137,7 @@ def run_model_with_retreiver(user_input, llm, retriever, message_history, myui):
 
 
 def reset_prompt_history(markdown_df, input_task):
+    print('reseting message history')
     message_history = [{
         "role": "system",
         "content": SYS_INSTRUCTIONS
@@ -232,7 +233,15 @@ def detect_prompt_injection(user_input):
     return False
 
 
-def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, eval_attempts = 0):
+def is_fresh_start(message_history):
+    for msg in message_history:
+        if 'Write Python code to perform the analysis that the user asked for. User Statement' in msg['content']:
+            return False
+    return True
+
+
+def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
+    eval_attempts = 0
     print("MARKDOWNDF")
     print(markdown_df)
     global ui
@@ -240,30 +249,34 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, eva
     input_path = user_input['import_file']
     input_task = user_input['user_input']
     output_path = user_input['output_path']
+    prev_path = user_input['prev_path']
     if detect_prompt_injection(input_task):
         print('User Injection detected')
         return 'System Failure.'
+    if is_fresh_start(message_history):
+        print('fresh start')
+        message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
+        message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
     else:
-        print("Prompt injection detection passed.")
-    message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
-    message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
+        print('not so fresh')
+        message_history = update_messages(message_history, 'system', "Write Python code to do what the user is asking you to do to their uploaded data while considering their previous prompts. Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)        
     solved = False
-    print("Starting message history")
-    print(message_history)
     print('Input path:', input_path)
     print('Output path:', output_path)
+    print('Prev Path:', prev_path)
     input_path = escape_filepath(input_path)
     output_path = escape_filepath(output_path)
+    prev_path = escape_filepath(prev_path)
     print('Input path escaped:', input_path)
     print('Output path escaped:', output_path)
+    print('Prev path escaped:', prev_path)
     while not solved and eval_attempts < 4:
-        print("starting")
+        print('MEssages')
+        print(message_history)
         timetotal = time.time()
         print("isSolved:", solved)
         firststart = time.time()
         #calculate_history_length(message_history, markdown_df, input_task)
-        print('MEssages')
-        print(message_history)
         response = llm.create_chat_completion(messages=message_history,
                                                temperature=0.1)
         print("---First Response Time %s seconds ---" % (time.time() - firststart))
@@ -274,6 +287,9 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, eva
         print(response_code)
         message_history = update_messages(message_history, 'assistant', response_code)
         code = extract_python_only(response_code)
+        if 'this is a redo' in response_code.lower():
+            print('rerun detected.')
+            input_path = prev_path
         code = update_paths(code, input_path, output_path)
         #code = remove_elem(code, '#')
         #code = remove_elem(code, 'input(', isreplace=True)
@@ -426,7 +442,7 @@ def remove_line(code, badline):
 
 
 def force_save_fig(code, work_dir):
-    if '.plot(' in code:
+    if '.plot(' in code or '.savefig(' in code:
         print('we are plotting')
         if 'import matplotlib.pyplot as plt' not  in code:
             code = 'import matplotlib.pyplot as plt' + '\n' + code

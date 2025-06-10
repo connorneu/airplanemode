@@ -2,41 +2,20 @@ Upload data - rag model creates suggestions
 User enters prompt describing what they want:: returns dataset and tiny response
  -> User downloads result
  -> User enters another prompt
-    -> Redo analysis
+    -> Redo analysis [MAYBE THIS ISN'T FEASIBLE - > I think we fudge and come back]
     -> continue with updated file 
         -> fuckit just upload a new file
 
 ## add download button ! 
 
-* can you graph? -> matplotlib show in thread raises error
 * can you chat    ! fuck chat
 * on failure -> hide table and ?reset message history?
+    --> on failure with consecutive prompts fails
 
 
-save to work dir
-load pic
-maybe remove original system prompt from everytime
 
-didnt tocsv or topng just made pandas plot in 2 lines
---> needs either to_csv or savefig
-? how to handle pandas plot
-import pandas as pd
-
-# Read the input file
-df = pd.read_csv('input_file.csv')
-
-# Convert Start_Date to datetime
-df['Start_Date'] = pd.to_datetime(df['Start_Date'], format='%d/%m/%Y')
-
-# Plot Start_Date and Data Value
-df.plot(x='Start_Date', y='Data_Value', kind='line')
+user wants to make changes -> 
+it's either incorrect or they want to update
 
 
-TODAY
--stress test plot
--consecutive prompts (remove lines from plot)
--download button
-
-!i dont love the suggestions - not capturing use case properly - 
-   need more complicated suggesions not jsut remove slash
-    maybe more suggestions (i think this is it)
+I need to give more rows of context
