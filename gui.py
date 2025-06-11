@@ -1,4 +1,6 @@
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, QSizePolicy
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout,
+                               QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, 
+                                QSizePolicy, QMessageBox)
 from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop
 from PySide6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
 from PySide6.QtCore import QThread, Signal
@@ -375,7 +377,6 @@ Select a dataset to begin.
             self.timer.stop()
 
 
-
     def mousePressEvent(self, event):
         # Detect if the file drop area is clicked
         if self.file_drop_area.underMouse():
@@ -590,6 +591,7 @@ Select a dataset to begin.
         df  = df.head(1).to_markdown()
         return df
 
+
     def handle_file_upload(self, file_path):
             self.file_drop_area.setVisible(False)
             self.input_box.setVisible(True)
@@ -721,19 +723,40 @@ Select a dataset to begin.
         self.chat_layout.addLayout(table_container)
     
 
-    def reset_result(self):
-        reset_msg = "Oh! Sorry about that. I'm still learning. I've reset your data to your original uploaded data. Please decribe what you'd like to do."
-        self.markdown_df = self.old_df_markdown
-        self.message_history = self.old_message_history
-        import_path = self.data1_filepath
-        print('reset import path:', import_path)
-        try:
-            os.remove(os.path.join(self.work_dir, 'doData_Output.csv'))
-        except:
-            pass
-        data = self.read_file(import_path)
-        self.display_data_preview(data)
-        self.psudo_type(reset_msg)
+    def save_csv_to_file(self):
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save CSV File",
+            "dataset.csv",
+            "CSV Files (*.csv)"
+        )
+
+        if not file_path:
+            return
+
+        #try:
+        shutil.copy(os.path.join(self.work_dir, 'doData_Output.csv'), file_path)
+        self.psudo_type(f"Result saved to:\n{file_path}")
+        #except Exception as e:
+        #    QMessageBox.critical(self, "Error", f"Failed to save CSV:\n{str(e)}")
+
+
+    def save_png_to_file(self):
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Image File",
+            "table.png",
+            "PNG Image (*.png)"
+        )
+
+        if not file_path:
+            return
+
+        #try:
+        shutil.copy(os.path.join(self.work_dir, 'doData_output_pic.png'), file_path)
+        self.psudo_type(f"Result saved to:\n{file_path}")
+        #except Exception as e:
+        #    QMessageBox.critical(self, "Error", f"Failed to save PNG:\n{str(e)}")
 
 
     def display_result_data(self, data):
@@ -761,13 +784,12 @@ Select a dataset to begin.
         table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
 
-        # Reset
+        # Save result
         download_button = QPushButton()
         download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
-        download_button.setText('Download')
-        download_button.setIcon(QIcon("download_icon.png"))  # Replace with the path to your download icon
-        download_button.setToolTip("Download dataset")
-        #download_button.clicked.connect(self.reset_result)
+        download_button.setText('Save')
+        download_button.setToolTip("Save dataset")
+        download_button.clicked.connect(self.save_csv_to_file)
 
 
         # Layout for the table and download button
@@ -880,8 +902,25 @@ Select a dataset to begin.
 
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         image_label.setSizePolicy(size_policy)
+        
 
-        self.chat_layout.addWidget(image_label)
+
+        # Save result
+        download_button = QPushButton()
+        download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
+        download_button.setText('Save')
+        download_button.setToolTip("Save dataset")
+        download_button.clicked.connect(self.save_png_to_file)
+
+
+        # Layout for the table and download button
+        table_layout = QVBoxLayout()
+        table_layout.addWidget(image_label)
+        table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignLeft)
+
+        container_widget = QWidget()
+        container_widget.setLayout(table_layout)
+        self.chat_layout.addWidget(container_widget)
 
 
     def ai_response(self, ai_response, font_color='#FFA500', font_size='16px'):

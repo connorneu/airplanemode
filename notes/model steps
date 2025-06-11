@@ -4,7 +4,6 @@ User enters prompt describing what they want:: returns dataset and tiny response
  -> User enters another prompt
     -> Redo analysis [MAYBE THIS ISN'T FEASIBLE - > I think we fudge and come back]
     -> continue with updated file 
-        -> fuckit just upload a new file
 
 ## add download button ! 
 
@@ -14,8 +13,14 @@ User enters prompt describing what they want:: returns dataset and tiny response
 
 
 
-user wants to make changes -> 
-it's either incorrect or they want to update
-
 
 I need to give more rows of context
+
+Show inntermediary output while loading
+
+The user will invariably chat with this thing -> and it will just generate code 
+
+
+suggestions on click functionality - > add more suggestions
+
+error handling
