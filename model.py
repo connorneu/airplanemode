@@ -1036,3 +1036,16 @@ def clean_suggestions(suggestions):
         print("Failed to clean suggestions.")
         traceback.format_exc()
         return suggestions
+    
+
+def making_tokens():
+    from cryptography.fernet import Fernet
+
+    key = Fernet.generate_key()  # Save this somewhere safe, hardcoded or derived
+    cipher = Fernet(key)
+
+    # Encrypt
+    token = cipher.encrypt(b"runs=5")
+
+    # Decrypt
+    data = cipher.decrypt(token)

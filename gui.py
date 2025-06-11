@@ -78,14 +78,16 @@ class ChatInterface(QMainWindow):
 
         self.setWindowTitle("Airplane Mode AI")
         self.screen = QApplication.primaryScreen().size()
-        self.setGeometry(100, 100, int(self.screen.width() * SCREENWIDTH), int(self.screen.height() * SCREENHEIGHT))
+        measured_screen_width = int(self.screen.width() * SCREENWIDTH)
+        measured_screen_height = int(self.screen.height() * SCREENHEIGHT)
+        self.setGeometry(100, 100, measured_screen_width, measured_screen_height)
 
         frame_geometry = self.frameGeometry()
         center_point = QApplication.primaryScreen().availableGeometry().center()
         frame_geometry.moveCenter(center_point)
         self.move(frame_geometry.topLeft())
         
-        self.setStyleSheet("background-color:#dbbb88;border-radius: 15px;")
+        self.setStyleSheet("background-color:#2d2d2d; border-radius: 15px;")
 
         # Main widget and layout
         central_widget = QWidget()
@@ -94,12 +96,12 @@ class ChatInterface(QMainWindow):
         # Layout for all chat messages
         self.chat_layout = QVBoxLayout()    
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.ai_response('Airplane Mode AI:', '#FFEB3B', '18px') #8b4dff
+        self.ai_response('Airplane Mode AI:', '#ffcc66', '18px') #8b4dff
         ai_intro = """This AI runs privately on your computer.
 
 Select a dataset to begin.
 """
-        self.ai_response(ai_intro, '#FFA500')
+        self.ai_response(ai_intro, '#ffcc66')
         #self.ai_response('Select a spreadsheet to analyze:', '#FFA500', '16px')
         #self.psudo_type(ai_intro)
         
@@ -109,24 +111,27 @@ Select a dataset to begin.
         chat_container = QWidget()
         chat_container.setLayout(self.chat_layout)
         self.scroll_area.setWidget(chat_container)
-        self.scroll_area.setStyleSheet("background-color: #1c1c1c;")
+        self.scroll_area.setStyleSheet("background-color: #1a1a1a;")
+        #self.scroll_area.setFixedWidth(measured_screen_width*.8)
         
         # File drop area setup
         self.file_drop_area = QLabel("Click here or drag and drop a file to start", self)
         self.file_drop_area.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.file_drop_area.setStyleSheet("border: 2px dashed #888; padding: 20px; font: 20px 'Ubuntu'; color: #888; background-color: #1c1c1c; color:white;")
+        self.file_drop_area.setStyleSheet("border: 2px dashed #888; font: 20px 'Ubuntu'; color: #888; background-color: #1a1a1a; color:white;")
         self.file_drop_area.setAcceptDrops(True)
+        self.file_drop_area.setFixedHeight(measured_screen_height*.1)
+        #self.file_drop_area.setFixedWidth(measured_screen_width*.8)
         
         # Input box and submit button setup (initially hidden)
         self.input_box = QLineEdit()
-        self.input_box.setStyleSheet("color: white; font: 14px 'Ubuntu';")
+        self.input_box.setStyleSheet("background-color: white; color: black; font: 14px 'Ubuntu';")
         self.input_box.setPlaceholderText("Ask a question...")
         font = self.input_box.font()  
         font.setPointSize(14) 
         font_metrics = QFontMetrics(font)
         line_height = font_metrics.lineSpacing()
         desired_height = 2 * line_height  # Height for two lines of text
-        self.input_box.setFixedHeight(35)
+        self.input_box.setFixedHeight(measured_screen_height*.1)
 
         self.input_box.returnPressed.connect(self.handle_submit)
         
@@ -734,11 +739,11 @@ Select a dataset to begin.
         if not file_path:
             return
 
-        #try:
-        shutil.copy(os.path.join(self.work_dir, 'doData_Output.csv'), file_path)
-        self.psudo_type(f"Result saved to:\n{file_path}")
-        #except Exception as e:
-        #    QMessageBox.critical(self, "Error", f"Failed to save CSV:\n{str(e)}")
+        try:
+            shutil.copy(os.path.join(self.work_dir, 'doData_Output.csv'), file_path)
+            self.psudo_type(f"Result saved to:\n{file_path}")
+        except Exception as e:
+            QMessageBox.critical(self, "Error", f"Failed to save CSV:\n{str(e)}")
 
 
     def save_png_to_file(self):
@@ -752,11 +757,11 @@ Select a dataset to begin.
         if not file_path:
             return
 
-        #try:
-        shutil.copy(os.path.join(self.work_dir, 'doData_output_pic.png'), file_path)
-        self.psudo_type(f"Result saved to:\n{file_path}")
-        #except Exception as e:
-        #    QMessageBox.critical(self, "Error", f"Failed to save PNG:\n{str(e)}")
+        try:
+            shutil.copy(os.path.join(self.work_dir, 'doData_output_pic.png'), file_path)
+            self.psudo_type(f"Result saved to:\n{file_path}")
+        except Exception as e:
+            QMessageBox.critical(self, "Error", f"Failed to save PNG:\n{str(e)}")
 
 
     def display_result_data(self, data):
@@ -903,15 +908,12 @@ Select a dataset to begin.
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         image_label.setSizePolicy(size_policy)
         
-
-
         # Save result
         download_button = QPushButton()
         download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
         download_button.setText('Save')
         download_button.setToolTip("Save dataset")
         download_button.clicked.connect(self.save_png_to_file)
-
 
         # Layout for the table and download button
         table_layout = QVBoxLayout()
@@ -927,7 +929,7 @@ Select a dataset to begin.
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
-            ai_label.setStyleSheet(f"color: {font_color}; background-color: #1c1c1c; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")
+            ai_label.setStyleSheet(f"color: {font_color}; background-color: #1c1c1c; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu'; text-shadow: 0 0 4px #9aff9a;")
             ai_label.setWordWrap(True)  # Enable word wrapping
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             ai_label.setSizePolicy(size_policy)
