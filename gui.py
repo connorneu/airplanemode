@@ -1,7 +1,7 @@
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout,
                                QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, 
-                                QSizePolicy, QMessageBox)
-from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop
+                                QSizePolicy, QMessageBox, QTextEdit)
+from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop, QEvent
 from PySide6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
 from PySide6.QtCore import QThread, Signal
 
@@ -31,6 +31,18 @@ import shutil
 
 SCREENWIDTH = 0.5
 SCREENHEIGHT = 1
+
+
+class SubmitTextEdit(QTextEdit):
+    def __init__(self, submit_callback, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.submit_callback = submit_callback
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers():
+            self.submit_callback()
+        else:
+            super().keyPressEvent(event)
 
 
 class ModelRunnerThread(QThread):
@@ -122,20 +134,46 @@ Select a dataset to begin.
         self.file_drop_area.setFixedHeight(measured_screen_height*.1)
         #self.file_drop_area.setFixedWidth(measured_screen_width*.8)
         
-        # Input box and submit button setup (initially hidden)
-        self.input_box = QLineEdit()
-        self.input_box.setStyleSheet("background-color: white; color: black; font: 14px 'Ubuntu';")
-        self.input_box.setPlaceholderText("Ask a question...")
-        font = self.input_box.font()  
-        font.setPointSize(14) 
-        font_metrics = QFontMetrics(font)
-        line_height = font_metrics.lineSpacing()
-        desired_height = 2 * line_height  # Height for two lines of text
-        self.input_box.setFixedHeight(measured_screen_height*.1)
 
-        self.input_box.returnPressed.connect(self.handle_submit)
-        
+
+
+
+        # Input box and submit button setup (initially hidden)
+        #self.input_box = QLineEdit()
+        #self.input_box.setStyleSheet("background-color: white; color: black; font: 14px 'Ubuntu';")
+        #self.input_box.setPlaceholderText("Ask a question...")
+        #font = self.input_box.font()  
+        #font.setPointSize(14) 
+        #font_metrics = QFontMetrics(font)
+        #line_height = font_metrics.lineSpacing()
+        #desired_height = 2 * line_height  # Height for two lines of text
+        #self.input_box.setFixedHeight(measured_screen_height*.1)
+        #self.input_box.returnPressed.connect(self.handle_submit)
+        #self.input_box.setVisible(False)
+
+
+        self.input_box = SubmitTextEdit(self.handle_submit)
+        self.input_box.setStyleSheet("""
+            background-color: white;
+            color: black;
+            font: 14px 'Ubuntu';
+            padding: 6px;
+        """)
+        self.input_box.setPlaceholderText("Ask a question...")  # Optional for QTextEdit in PySide6. May need workaround.
+
+        font = self.input_box.font()
+        font.setPointSize(14)
+        self.input_box.setFont(font)
+
+        self.input_box.setFixedHeight(measured_screen_height * 0.1)
         self.input_box.setVisible(False)
+
+
+
+
+
+
+
         
         self.submit_button = QPushButton("Submit")
         self.submit_button.clicked.connect(self.handle_submit)
@@ -249,7 +287,16 @@ Select a dataset to begin.
             print('work dir cleared')
         self.work_dir = os.path.join(os.getcwd(), 'work')
 
-     
+
+    # on press enter submit prompt
+    def eventFilter(self, obj, event):
+        if obj == self.input_box and event.type() == QEvent.KeyPress:
+            if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers():
+                self.handle_submit()
+                return True  # Block default behavior (newline)
+        return super().eventFilter(obj, event)
+
+
     def add_loader(self):
         self.movie_label = QLabel(self)
         load_gif_path = resource_path(os.path.join('images', 'load.gif'))
@@ -833,7 +880,7 @@ Select a dataset to begin.
 
     def handle_submit(self):
         try:
-            user_input = self.input_box.text()
+            user_input = self.input_box.toPlainText()
             if user_input.strip():
                 user_label = QLabel()
                 user_label.setStyleSheet(
