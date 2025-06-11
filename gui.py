@@ -113,7 +113,7 @@ class ChatInterface(QMainWindow):
 
 Select a dataset to begin.
 """
-        self.ai_response(ai_intro, '#ffcc66')
+        self.ai_response(ai_intro, '#FFA500')
         #self.ai_response('Select a spreadsheet to analyze:', '#FFA500', '16px')
         #self.psudo_type(ai_intro)
         
@@ -132,31 +132,15 @@ Select a dataset to begin.
         self.file_drop_area.setStyleSheet("border: 2px dashed #888; font: 20px 'Ubuntu'; color: #888; background-color: #1a1a1a; color:white;")
         self.file_drop_area.setAcceptDrops(True)
         self.file_drop_area.setFixedHeight(measured_screen_height*.1)
+        self.file_drop_area.setCursor(Qt.CursorShape.PointingHandCursor)
         #self.file_drop_area.setFixedWidth(measured_screen_width*.8)
-        
-
-
-
-
-        # Input box and submit button setup (initially hidden)
-        #self.input_box = QLineEdit()
-        #self.input_box.setStyleSheet("background-color: white; color: black; font: 14px 'Ubuntu';")
-        #self.input_box.setPlaceholderText("Ask a question...")
-        #font = self.input_box.font()  
-        #font.setPointSize(14) 
-        #font_metrics = QFontMetrics(font)
-        #line_height = font_metrics.lineSpacing()
-        #desired_height = 2 * line_height  # Height for two lines of text
-        #self.input_box.setFixedHeight(measured_screen_height*.1)
-        #self.input_box.returnPressed.connect(self.handle_submit)
-        #self.input_box.setVisible(False)
 
 
         self.input_box = SubmitTextEdit(self.handle_submit)
         self.input_box.setStyleSheet("""
-            background-color: white;
-            color: black;
-            font: 14px 'Ubuntu';
+            background-color: #1a1a1a;
+            color:#cc99ff;
+            font: 18px 'Ubuntu';
             padding: 6px;
         """)
         self.input_box.setPlaceholderText("Ask a question...")  # Optional for QTextEdit in PySide6. May need workaround.
@@ -167,20 +151,34 @@ Select a dataset to begin.
 
         self.input_box.setFixedHeight(measured_screen_height * 0.1)
         self.input_box.setVisible(False)
+        self.input_box.textChanged.connect(self.enforce_input_limit)
 
 
-
-
-
-
-
-        
         self.submit_button = QPushButton("Submit")
         self.submit_button.clicked.connect(self.handle_submit)
         self.submit_button.setVisible(False)
-        self.submit_button.setStyleSheet("color: white; font: 14px 'Ubuntu';")
-        self.submit_button.setFixedHeight(28)
-        
+        self.submit_button.setStyleSheet("""
+            QPushButton {
+                background-color: #ffcc66;
+                color: #1a1a1a;
+                font: bold 14px 'Ubuntu Mono', monospace;
+                border: 2px solid #ffcc66;
+                border-radius: 6px;
+                padding: 6px 12px;
+            }
+            QPushButton:hover {
+                background-color: #ffe599;
+                color: #1a1a1a;
+                border: 2px solid #ffff99;
+            }
+            QPushButton:pressed {
+                background-color: #cc9900;
+                border-color: #cc9900;
+                color: black;
+            }
+        """)
+        self.submit_button.setFixedHeight(measured_screen_height*.04)
+        self.submit_button.setCursor(Qt.CursorShape.PointingHandCursor)
         # Additional file upload icon
         self.upload_icon = QPushButton()
         self.upload_icon.setIcon(QIcon("upload_icon.png"))  # Replace with path to an upload icon image
@@ -188,14 +186,40 @@ Select a dataset to begin.
         self.upload_icon.clicked.connect(self.upload_additional_file)
         self.upload_icon.setVisible(False)
         self.upload_icon.setText('Upload New File / Restart')
-        self.upload_icon.setStyleSheet("color: white; font: 14px 'Ubuntu';")
-        self.upload_icon.setFixedHeight(28)
-
+        self.upload_icon.setStyleSheet("""
+            QPushButton {
+                background-color: #2d2d2d;
+                color: #cccccc;
+                font: 14px 'Ubuntu';
+                border: 1px solid #444;
+                border-radius: 4px;
+                padding: 4px 10px;
+            }
+            QPushButton:hover {
+                background-color: #3a3a3a;
+                color: #ffcc66;
+            }
+            QPushButton:pressed {
+                background-color: #1a1a1a;
+                color: #999999;
+            }
+        """)
+        self.upload_icon.setFixedHeight(measured_screen_height*.04)
+        self.upload_icon.setCursor(Qt.CursorShape.PointingHandCursor)
         # Bottom layout for input, submit button, and upload icon
+        #bottom_layout = QHBoxLayout()
+        #bottom_layout.addWidget(self.input_box)
+        #bottom_layout.addWidget(self.submit_button)
+        #bottom_layout.addWidget(self.upload_icon)
+        # Vertical layout for the buttons
+        button_stack = QVBoxLayout()
+        button_stack.addWidget(self.submit_button)
+        button_stack.addWidget(self.upload_icon)
+
+        # Horizontal layout: input_box | (submit + upload)
         bottom_layout = QHBoxLayout()
         bottom_layout.addWidget(self.input_box)
-        bottom_layout.addWidget(self.submit_button)
-        bottom_layout.addWidget(self.upload_icon)
+        bottom_layout.addLayout(button_stack)
         
         # Main layout that combines chat display, file drop area, and input area
         self.main_layout = QVBoxLayout()
@@ -288,13 +312,16 @@ Select a dataset to begin.
         self.work_dir = os.path.join(os.getcwd(), 'work')
 
 
-    # on press enter submit prompt
-    def eventFilter(self, obj, event):
-        if obj == self.input_box and event.type() == QEvent.KeyPress:
-            if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers():
-                self.handle_submit()
-                return True  # Block default behavior (newline)
-        return super().eventFilter(obj, event)
+
+
+    def enforce_input_limit(self):
+        max_chars = 200
+        text = self.input_box.toPlainText()
+        if len(text) > max_chars:
+            self.input_box.blockSignals(True)
+            self.input_box.setPlainText(text[:max_chars])
+            self.input_box.moveCursor(Qt.TextCursor.End)
+            self.input_box.blockSignals(False)
 
 
     def add_loader(self):
@@ -697,27 +724,49 @@ Select a dataset to begin.
         for suggestion in suggestions:
             suggestion = self.newline_suggestion(suggestion)
             button = QPushButton(suggestion)
-            button.setStyleSheet("background-color: #1c1c1c; color: #dbbb88; padding: 10px; border-radius: 2px; font:14px;")
+            button.setStyleSheet("""
+                QPushButton {
+                    background-color: #1a1a1a;
+                    color: 	#f5f5dc;
+                    border: 1px solid #444;
+                    border-radius: 6px;
+                    padding: 10px;
+                    font: 16px 'Ubuntu Mono', monospace;
+                }
+                QPushButton:hover {
+                    background-color: #2d2d2d;
+                    border: 1px solid #ffcc66;
+                }
+            """)
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             button.setSizePolicy(size_policy)
             button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
             button.setFixedHeight(50)
             button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
             button_layout.addWidget(button)
 
-        button = QPushButton('More options...')
-        size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-        button.setSizePolicy(size_policy)
-        button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
-        button.setFixedHeight(40)
-        button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
-        button_layout.addWidget(button)
+        #button = QPushButton('More options...')
+        #size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        #button.setSizePolicy(size_policy)
+        #button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
+        #button.setFixedHeight(40)
+        #button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
+        #button_layout.addWidget(button)
 
-        button.setStyleSheet("background-color: #1c1c1c; color: #dbbb88; padding: 10px; border-radius: 5px; font:14px;")
+        #button.setStyleSheet("background-color: #1c1c1c; color: #FFA500; padding: 10px; border-radius: 5px; font:14px;")#dbbb88
 
+        #button_container = QWidget()
+        #button_container.setLayout(button_layout)
+        #self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignLeft)
+        # Wrap the layout in a QWidget and add to chat layout
         button_container = QWidget()
         button_container.setLayout(button_layout)
-        self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignLeft)
+
+        self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignHCenter)
+
+
+
 
 
     def handle_suggestion_click(self, suggestion):
@@ -972,7 +1021,7 @@ Select a dataset to begin.
         self.chat_layout.addWidget(container_widget)
 
 
-    def ai_response(self, ai_response, font_color='#FFA500', font_size='16px'):
+    def ai_response(self, ai_response, font_color='#ffcc66', font_size='16px'):
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
