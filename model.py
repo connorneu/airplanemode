@@ -162,7 +162,11 @@ def update_prompt_with_history(message_history):
 
 def update_messages(message_history, role, message, user_param=None):
     if user_param:
-        message = message.format(user_param)
+        # if it's multiple params then format as list
+        if isinstance(user_param, list):
+            message = message.format(*user_param)
+        else:
+            message = message.format(user_param)
     message_history.append({"role": role, "content": message})
     return message_history
 
@@ -240,7 +244,7 @@ def is_fresh_start(message_history):
     return True
 
 
-def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
+def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, prev_markdown_df):
     eval_attempts = 0
     print("MARKDOWNDF")
     print(markdown_df)
@@ -250,6 +254,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
     input_task = user_input['user_input']
     output_path = user_input['output_path']
     prev_path = user_input['prev_path']
+    is_previous_dataset = False
     if detect_prompt_injection(input_task):
         print('User Injection detected')
         return 'System Failure.'
@@ -257,6 +262,9 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
         print('fresh start')
         message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
         message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
+        input_path = escape_filepath(input_path)
+        output_path = escape_filepath(output_path)
+        prev_path = escape_filepath(prev_path)
     else:
         print('not so fresh')
         message_history = update_messages(message_history, 'system', "Write Python code to do what the user is asking you to do to their uploaded data while considering their previous prompts. Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)        
@@ -264,9 +272,6 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
     print('Input path:', input_path)
     print('Output path:', output_path)
     print('Prev Path:', prev_path)
-    input_path = escape_filepath(input_path)
-    output_path = escape_filepath(output_path)
-    prev_path = escape_filepath(prev_path)
     print('Input path escaped:', input_path)
     print('Output path escaped:', output_path)
     print('Prev path escaped:', prev_path)

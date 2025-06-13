@@ -27,6 +27,7 @@ import multiprocessing
 import threading
 import random
 import shutil
+
 # pandas version for llama was 1.5.2
 
 SCREENWIDTH = 0.5
@@ -46,7 +47,7 @@ class SubmitTextEdit(QTextEdit):
 
 
 class ModelRunnerThread(QThread):
-    finished = Signal(object, object, object, object)
+    finished = Signal(object, object, object, object, object)
 
     def __init__(self, model, model_input, llm, message_history, markdown_df, parent, work_dir):
         super().__init__()
@@ -58,7 +59,6 @@ class ModelRunnerThread(QThread):
         self.parent = parent
         self.work_dir = work_dir
         self.code = None
-        self.explanation = None
 
 
     def run(self):
@@ -143,7 +143,7 @@ Select a dataset to begin.
             font: 18px 'Ubuntu';
             padding: 6px;
         """)
-        self.input_box.setPlaceholderText("Ask a question...")  # Optional for QTextEdit in PySide6. May need workaround.
+        self.input_box.setPlaceholderText("What do you want to do to your data?")  # Optional for QTextEdit in PySide6. May need workaround.
 
         font = self.input_box.font()
         font.setPointSize(14)
@@ -296,8 +296,9 @@ Select a dataset to begin.
         self.markdown_df = None
         self.rerun = False
         self.old_message_history = None
-        self.old_df_markdown = None
+        self.prev_df_markdown = None
         self.prev_filepath = None
+        self.is_previous_dataset = False
 
         # create directory for working files
         if not os.path.exists('work'):
@@ -367,10 +368,12 @@ Select a dataset to begin.
         QApplication.processEvents()  # Final UI refresh
 
     
-    def on_model_finished(self, message_history, code, markdown_df, explanation):
+    def on_model_finished(self, message_history, code, markdown_df, explanation, is_previous_dataset):
         """Handles the completion of `run_model`."""
         self.message_history = message_history
         self.markdown_df = markdown_df
+        self.is_previous_dataset = is_previous_dataset
+        print("IS PREVIOUS ", self.is_previous_dataset)
         isPlot = False
         if 'import matplotlib.pyplot as plt' in code:
             isPlot = True
@@ -887,7 +890,26 @@ Select a dataset to begin.
 
         # Save result
         download_button = QPushButton()
-        download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
+        download_button.setStyleSheet("""
+            QPushButton {
+                background-color: #1a1a1a;
+                color: #f0e5cf;  /* warm off-white */
+                font: 13px 'Ubuntu Mono', monospace;
+                border: 1px solid #444;
+                border-radius: 4px;
+                padding: 4px 10px;
+            }
+            QPushButton:hover {
+                background-color: #2d2d2d;
+                color: #ffcc66;
+                border: 1px solid #ffcc66;
+            }
+            QPushButton:pressed {
+                background-color: #444;
+                color: #ffffff;
+                border: 1px solid #888;
+            }
+        """)
         download_button.setText('Save')
         download_button.setToolTip("Save dataset")
         download_button.clicked.connect(self.save_csv_to_file)
@@ -959,25 +981,29 @@ Select a dataset to begin.
                         print("Howtput exists")
                         # rename doDataFile to something else so when run_model checks if output exists it wont be false positive
                         self.prev_filepath = os.path.join(self.work_dir, 'doData_Output_prev.csv')
-                        shutil.copyfile(self.output_path, self.prev_filepath)
-                        self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
-                        os.rename(self.output_path, self.import_path_rerun_filename)
-                        import_path = self.import_path_rerun_filename
+                        if not self.is_previous_dataset:
+                            shutil.copyfile(self.output_path, self.prev_filepath)
+                            self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
+                            os.rename(self.output_path, self.import_path_rerun_filename)
+                            import_path = self.import_path_rerun_filename
+                        else:
+                            print("I dunno waht to do")
+
+                        
+
                     print('Inputpath:', import_path)
                     print('Outputpath:', self.output_path)
                     print('previouslyon:', self.prev_filepath)
                     self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
                     self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
                     data_columns = list(self.data1_trunc.columns)
-                    #import asyncio
-                    #asyncio.run(model.chatter(user_input, self.llm, self))
-                    #chatter_response = model.chatter(user_input, self.llm)
-                    #print(chatter_response)
-                    #self.psudo_type(chatter_response)
-                    #async for chunk in chatter_chain.astream({"user_input": user_input}):
-                    #    print(chunk, end="|", flush=True)
-                    self.old_df_markdown = self.markdown_df
-                    self.old_message_history = self.message_history         
+                    self.prev_df_markdown = self.markdown_df
+                    self.old_message_history = self.message_history      
+                    print('OLD MARKDOWN')
+                    print(self.prev_df_markdown)
+                    print()
+                    print("MARKDOWN NEW")
+                    print(self.markdown_df)   
                     self.run_model_with_loader()
 
         except:
@@ -1025,7 +1051,7 @@ Select a dataset to begin.
         try:
             ai_label = QLabel(ai_response)
             ai_label.setAlignment(Qt.AlignmentFlag.AlignLeft) ##EA97FF
-            ai_label.setStyleSheet(f"color: {font_color}; background-color: #1c1c1c; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu'; text-shadow: 0 0 4px #9aff9a;")
+            ai_label.setStyleSheet(f"color: {font_color}; background-color: #1a1a1a; padding: 5px; border-radius: 5px;font: {font_size} 'Ubuntu';")                                    
             ai_label.setWordWrap(True)  # Enable word wrapping
             size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             ai_label.setSizePolicy(size_policy)

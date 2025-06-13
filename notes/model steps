@@ -1,3 +1,60 @@
+* the suggestions suck
+
+* can you chat    ! fuck chat    -> INtro / Help
+
+* on failure -> hide table and ?reset message history?
+    --> on failure with consecutive prompts fails
+    --> error handling
+
+
+
+I need to give more rows of context -> no
+
+Show inntermediary output while loading -> no
+
+
+
+ENTER works RETURN does not work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+!! I THINK THIS IS A PROBLEM FOR A LATER VERSION 
+I ask what the most popular [COLUMN] is and I get a result
+Problems:
+ 1. (less bad) the result is a column of all the columns without any headers- one of them contains the name
+ 2. (more bad) now any further questions are using this tiny dataset
+    -> on subsequent request ask the llm if it make more sense to run on previous dataset or new dataset
+    
+        (more likely)                                   (less likely)
+    eg. Filter top 1000 sales                       eg. Filter top 1000 sales
+        Which product sells more                        Which product sells moore
+        Filter on product which sells most              Filter on top 1000 sales of all products
+
+1. Upload Data  
+2. Filter top 1000        
+3. Which product is best  [prev = 1, new = 2] RETURN LATEST   
+4. Which product is worst [prev = 2, new = 3] RETURN PREVIOUS
+5. Filter best product    [prev = 2, new = 4] RETURN PREVIOUS
+6. Select country X       [prev = 2, new = 5] RETURN LATEST
+7. Plot result            [prev = 5, new = 6]
+
+
+What happens with subsequent plots?
+
+
 Upload data - rag model creates suggestions
 User enters prompt describing what they want:: returns dataset and tiny response
  -> User downloads result
@@ -5,24 +62,21 @@ User enters prompt describing what they want:: returns dataset and tiny response
     -> Redo analysis [MAYBE THIS ISN'T FEASIBLE - > I think we fudge and come back]
     -> continue with updated file 
 
-## add download button ! 
-
-* can you chat    ! fuck chat
-* on failure -> hide table and ?reset message history?
-    --> on failure with consecutive prompts fails
+!!!! ^ LATER VERSION ^ !!!
 
 
 
 
-I need to give more rows of context
-
-Show inntermediary output while loading
-
-The user will invariably chat with this thing -> and it will just generate code 
 
 
-suggestions on click functionality - > add more suggestions
 
-error handling
 
-help button - how does this work
+
+
+
+
+
+
+
+
+
