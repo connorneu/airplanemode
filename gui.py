@@ -47,7 +47,7 @@ class SubmitTextEdit(QTextEdit):
 
 
 class ModelRunnerThread(QThread):
-    finished = Signal(object, object, object, object, object)
+    finished = Signal(object, object, object, object)
 
     def __init__(self, model, model_input, llm, message_history, markdown_df, parent, work_dir):
         super().__init__()
@@ -188,7 +188,7 @@ Select a dataset to begin.
         self.upload_icon.setText('Upload New File / Restart')
         self.upload_icon.setStyleSheet("""
             QPushButton {
-                background-color: #2d2d2d;
+                background-color: #6633cc;
                 color: #cccccc;
                 font: 14px 'Ubuntu';
                 border: 1px solid #444;
@@ -196,7 +196,7 @@ Select a dataset to begin.
                 padding: 4px 10px;
             }
             QPushButton:hover {
-                background-color: #3a3a3a;
+                background-color: #7f4dff;
                 color: #ffcc66;
             }
             QPushButton:pressed {
@@ -298,7 +298,6 @@ Select a dataset to begin.
         self.old_message_history = None
         self.prev_df_markdown = None
         self.prev_filepath = None
-        self.is_previous_dataset = False
 
         # create directory for working files
         if not os.path.exists('work'):
@@ -368,12 +367,10 @@ Select a dataset to begin.
         QApplication.processEvents()  # Final UI refresh
 
     
-    def on_model_finished(self, message_history, code, markdown_df, explanation, is_previous_dataset):
+    def on_model_finished(self, message_history, code, markdown_df, explanation):
         """Handles the completion of `run_model`."""
         self.message_history = message_history
         self.markdown_df = markdown_df
-        self.is_previous_dataset = is_previous_dataset
-        print("IS PREVIOUS ", self.is_previous_dataset)
         isPlot = False
         if 'import matplotlib.pyplot as plt' in code:
             isPlot = True
@@ -979,18 +976,9 @@ Select a dataset to begin.
                     self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
                     if os.path.exists(self.output_path):
                         print("Howtput exists")
-                        # rename doDataFile to something else so when run_model checks if output exists it wont be false positive
-                        self.prev_filepath = os.path.join(self.work_dir, 'doData_Output_prev.csv')
-                        if not self.is_previous_dataset:
-                            shutil.copyfile(self.output_path, self.prev_filepath)
-                            self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
-                            os.rename(self.output_path, self.import_path_rerun_filename)
-                            import_path = self.import_path_rerun_filename
-                        else:
-                            print("I dunno waht to do")
-
-                        
-
+                        self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
+                        os.rename(self.output_path, self.import_path_rerun_filename)
+                        import_path = self.import_path_rerun_filename
                     print('Inputpath:', import_path)
                     print('Outputpath:', self.output_path)
                     print('previouslyon:', self.prev_filepath)

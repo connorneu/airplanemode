@@ -244,7 +244,7 @@ def is_fresh_start(message_history):
     return True
 
 
-def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir, prev_markdown_df):
+def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
     eval_attempts = 0
     print("MARKDOWNDF")
     print(markdown_df)
@@ -1011,13 +1011,14 @@ def suggest_actions_rag(llm, df):
 def generate_suggestions(llm, df):
     start_suggestions = time.time()
     suggestion_prompt = """You are an extremely inteligent assistant who is very good at analyzing and modifying datasets.
-    You are able to perform automation tasks such as modifying values in cells, filtering data based on complex criteria, creating new data, and converting data.
-    You are also able to perform different kinds of analysis. For example, determining the relationship between several columns, plotting the values, and performing calculations using one or more columns.
-    Anything that can be done using Python's Pandas you are able to do.
-    The user will upload a small sample of their data and you must share with them 3 examples of the kinds of analysis and automation that you can do.
-    Look at the column headers and the small subset of their data that is included and create a Python list of 3 examples that will help them understand your ability to help them save time and facilitate understanding.
-    Here is an example of the suggestions you will make in the format required. Of course, you will change the examples to match with the sample data they will upload:
-    ['Select all sales between Jan 01 and March 31 that have an expected revenue between $10,000 and 25,000.', 'Which product type has the highest average cost?', 'Remove all dashes from the values in column Product Code.']
+    You generate Python code using the Pandas and Matplotlib libraries and then execute it based on the users needs but the user doesn't need to know that. 
+    They only need to know that you can help them analyze their data.
+    You will help them modify their data, filtering data based on complex criteria, performing calculations, and plotting data.
+    The user will upload a small sample of their data and you must share with them 3 examples of the kinds of analysis you can do.
+    Look at the column headers and the small subset of their data that is included and create a Python list of 4 examples that will help them understand your ability to help them save time and better understand their data.
+    Here is an example of the suggestions you will make in the format required.
+    Change the examples to match with the sample data they will upload:
+    ['Rank companies by investment, net sales, or market cap.', 'Compare sales growth vs. profit growth to flag margin improvements or deterioration.', 'Aggregate data by Country or Region to compare national Research and Development intensity.', 'Format Product code to remove dashes and spaces.']
     The output that you produce will be passed directly to a Python interpreter. If you do not format the suggestions as a Python list the process will fail."""
     message_history = [{"role": "system", "content": suggestion_prompt}, {"role": "user", "content": df}]
     response = llm.create_chat_completion(messages=message_history, temperature=0.8)
