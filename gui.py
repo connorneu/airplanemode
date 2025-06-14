@@ -108,12 +108,12 @@ class ChatInterface(QMainWindow):
         # Layout for all chat messages
         self.chat_layout = QVBoxLayout()    
         self.chat_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.ai_response('Airplane Mode AI:', '#ffcc66', '18px') #8b4dff
+        self.ai_response('Airplane Mode AI:','#FFA500', '18px') #8b4dff
         ai_intro = """This AI runs privately on your computer.
 
 Select a dataset to begin.
 """
-        self.ai_response(ai_intro, '#FFA500')
+        self.ai_response(ai_intro)
         #self.ai_response('Select a spreadsheet to analyze:', '#FFA500', '16px')
         #self.psudo_type(ai_intro)
         
@@ -412,11 +412,11 @@ Select a dataset to begin.
                         'Which product type has the highest average cost?',
                         'Remove all dashes from the values in column Product Code.']                                         
         self.display_data_preview(self.data1)                
-        self.ai_response("Nice Data! Here are some ideas of what to do next.") 
+        self.ai_response("\nNice Data! Here are some ideas of what to do next.") 
         self.display_suggestion_buttons(suggestions)                                                 
 
 
-    def psudo_type(self, text):
+    def psudo_type(self, text, font_color='#ffcc66'):
         self.text = text
         print(self.text)
         self.index = 0
@@ -426,7 +426,7 @@ Select a dataset to begin.
         isLabel = False
         self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        self.label.setStyleSheet("color: #FFA500; background-color: #1c1c1c; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
+        self.label.setStyleSheet(f"color:{font_color}; background-color: #1c1c1c; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
         self.label.setWordWrap(True)
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.label.setSizePolicy(size_policy)
@@ -771,26 +771,40 @@ Select a dataset to begin.
 
     def handle_suggestion_click(self, suggestion):
         # Display the selected suggestion as a user input
-        user_label = QLabel(f"User selected: {suggestion}")
+        #user_label = QLabel(f"User selected: {suggestion}")
         print("USER SELECTED SUGGESTION:", suggestion)
+        #user_label.setStyleSheet(
+        #    "color: #00ffcc; background-color: #0A0A0A; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
+        #)
+        #user_label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        #self.chat_layout.addWidget(user_label)
+        
+        user_label = QLabel()
         user_label.setStyleSheet(
-            "color: #00ffcc; background-color: #0A0A0A; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
+            "color: #ffe1ad; background-color: #333333; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
         )
-        user_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.chat_layout.addWidget(user_label)
+        user_label.setWordWrap(True)
+        user_label.setText(f"You: {suggestion}")
+        size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        user_label.setSizePolicy(size_policy)
+        user_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * 1))
+        user_label.setFixedHeight(user_label.sizeHint().height())
+        self.chat_layout.addWidget(user_label, alignment= Qt.AlignmentFlag.AlignRight)
 
+        self.submit_prompt(suggestion)
+        
         # Trigger the model based on the suggestion
-        import_path = self.data1_filepath
-        output_path = os.path.join(self.work_dir, 'doData_Output.csv')
-        if os.path.exists(output_path):
-            import_path = output_path
-            print('doData file exists. Import path equals doData_Output.csv')
-        model_input = {"import_file":import_path, "user_input": suggestion, "output_path": output_path}
-        data_columns = list(self.data1_trunc.columns)
-        print("COLUMN NAMES")
-        print(data_columns)
-        self.message_history, code, self.markdown_df, explanation = model.run_model(model_input, self.llm, self.message_history, data_columns, self.markdown_df, self, self.rerun)
-        self.handle_response(output_path, code, explanation)
+        #import_path = self.data1_filepath
+        #output_path = os.path.join(self.work_dir, 'doData_Output.csv')
+        #if os.path.exists(output_path):
+        #    import_path = output_path
+        #    print('doData file exists. Import path equals doData_Output.csv')
+        #model_input = {"import_file":import_path, "user_input": suggestion, "output_path": output_path}
+        #data_columns = list(self.data1_trunc.columns)
+        #print("COLUMN NAMES")
+        #print(data_columns)
+        #self.message_history, code, self.markdown_df, explanation = model.run_model(model_input, self.llm, self.message_history, data_columns, self.markdown_df, self, self.rerun)
+        #self.handle_response(output_path, code, explanation)
 
 
     def display_data_preview(self, data):
@@ -891,7 +905,7 @@ Select a dataset to begin.
             QPushButton {
                 background-color: #1a1a1a;
                 color: #f0e5cf;  /* warm off-white */
-                font: 13px 'Ubuntu Mono', monospace;
+                font: 14px 'Ubuntu Mono', monospace;
                 border: 1px solid #444;
                 border-radius: 4px;
                 padding: 4px 10px;
@@ -962,40 +976,33 @@ Select a dataset to begin.
                 user_label.setFixedHeight(user_label.sizeHint().height())
                 self.chat_layout.addWidget(user_label, alignment= Qt.AlignmentFlag.AlignRight)
                 self.input_box.clear()
-
-                print('user says:', user_input)
-                #ischat = model.is_chatter(user_input, self.llm)
-                print('ischatsays')
-                #print(ischat)
-                #if 'no' in ischat.lower():
-                if False:
-                    chatter_response, self.chatter_message_history = model.chatter(self.llm, self.chatter_message_history, user_input)
-                    self.psudo_type(chatter_response)
-                else:
-                    import_path = self.data1_filepath                    
-                    self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
-                    if os.path.exists(self.output_path):
-                        print("Howtput exists")
-                        self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
-                        os.rename(self.output_path, self.import_path_rerun_filename)
-                        import_path = self.import_path_rerun_filename
-                    print('Inputpath:', import_path)
-                    print('Outputpath:', self.output_path)
-                    print('previouslyon:', self.prev_filepath)
-                    self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
-                    self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
-                    data_columns = list(self.data1_trunc.columns)
-                    self.prev_df_markdown = self.markdown_df
-                    self.old_message_history = self.message_history      
-                    print('OLD MARKDOWN')
-                    print(self.prev_df_markdown)
-                    print()
-                    print("MARKDOWN NEW")
-                    print(self.markdown_df)   
-                    self.run_model_with_loader()
-
+                self.submit_prompt(user_input)
         except:
             traceback.print_exc()
+
+
+    def submit_prompt(self, user_input):
+        print('user says:', user_input)
+        import_path = self.data1_filepath                    
+        self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
+        if os.path.exists(self.output_path):
+            print("Howtput exists")
+            self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
+            os.rename(self.output_path, self.import_path_rerun_filename)
+            import_path = self.import_path_rerun_filename
+        print('Inputpath:', import_path)
+        print('Outputpath:', self.output_path)
+        print('previouslyon:', self.prev_filepath)
+        self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
+        self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
+        self.prev_df_markdown = self.markdown_df
+        self.old_message_history = self.message_history      
+        print('OLD MARKDOWN')
+        print(self.prev_df_markdown)
+        print()
+        print("MARKDOWN NEW")
+        print(self.markdown_df)   
+        self.run_model_with_loader()
 
 
     def display_png_in_chat_layout(self, image_path):
@@ -1020,15 +1027,34 @@ Select a dataset to begin.
         
         # Save result
         download_button = QPushButton()
-        download_button.setStyleSheet('QPushButton {background-color: #D3D3D3; color: black;}')
+        download_button.setStyleSheet("""
+            QPushButton {
+                background-color: #1a1a1a;
+                color: #f0e5cf;  /* warm off-white */
+                font: 14px 'Ubuntu Mono', monospace;
+                border: 1px solid #444;
+                border-radius: 4px;
+                padding: 4px 10px;
+            }
+            QPushButton:hover {
+                background-color: #2d2d2d;
+                color: #ffcc66;
+                border: 1px solid #ffcc66;
+            }
+            QPushButton:pressed {
+                background-color: #444;
+                color: #ffffff;
+                border: 1px solid #888;
+            }
+        """)
         download_button.setText('Save')
-        download_button.setToolTip("Save dataset")
+        download_button.setToolTip("Save Image")
         download_button.clicked.connect(self.save_png_to_file)
 
         # Layout for the table and download button
         table_layout = QVBoxLayout()
         table_layout.addWidget(image_label)
-        table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignRight)
 
         container_widget = QWidget()
         container_widget.setLayout(table_layout)

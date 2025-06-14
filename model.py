@@ -1010,15 +1010,15 @@ def suggest_actions_rag(llm, df):
 
 def generate_suggestions(llm, df):
     start_suggestions = time.time()
-    suggestion_prompt = """You are an extremely inteligent assistant who is very good at analyzing and modifying datasets.
+    suggestion_prompt = """You are an extremely intelligent assistant who is very good at analyzing and modifying datasets.
     You generate Python code using the Pandas and Matplotlib libraries and then execute it based on the users needs but the user doesn't need to know that. 
     They only need to know that you can help them analyze their data.
-    You will help them modify their data, filtering data based on complex criteria, performing calculations, and plotting data.
+    You will help them analyze their data, filtering data based on complex criteria, performing calculations, and creating.
     The user will upload a small sample of their data and you must share with them 3 examples of the kinds of analysis you can do.
-    Look at the column headers and the small subset of their data that is included and create a Python list of 4 examples that will help them understand your ability to help them save time and better understand their data.
+    Look at the column headers and the small subset of their data that is included and create a Python list of 3 examples that will help them understand your ability to help them save time and better understand their data.
     Here is an example of the suggestions you will make in the format required.
     Change the examples to match with the sample data they will upload:
-    ['Rank companies by investment, net sales, or market cap.', 'Compare sales growth vs. profit growth to flag margin improvements or deterioration.', 'Aggregate data by Country or Region to compare national Research and Development intensity.', 'Format Product code to remove dashes and spaces.']
+    ['Calculate how many students scored above 90 in all three subjects?.', 'Aggregate data by Country to compare product sale success.', 'Format Product code to remove dashes and spaces.']
     The output that you produce will be passed directly to a Python interpreter. If you do not format the suggestions as a Python list the process will fail."""
     message_history = [{"role": "system", "content": suggestion_prompt}, {"role": "user", "content": df}]
     response = llm.create_chat_completion(messages=message_history, temperature=0.8)

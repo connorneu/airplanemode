@@ -1,28 +1,41 @@
-* the suggestions suck
-
 * can you chat    ! fuck chat    -> INtro / Help
 
 * on failure -> hide table and ?reset message history?
     --> on failure with consecutive prompts fails
     --> error handling
+    --> result has zero data
 
+
+ENTER works RETURN does not work -> fuckit
 
 
 I need to give more rows of context -> no
 
 Show inntermediary output while loading -> no
 
+Sentiment analysis?
 
-
-ENTER works RETURN does not work
-
-
-
+consecutive plots??
 
 
 
 
+contrast codle:#ffcc66
 
+
+
+
+        print("Key:", event.key(), "Text:", repr(event.text()))
+        if (key in (Qt.Key_Return, Qt.Key_Enter) or event.text() in ("\r", "\n")) and not event.modifiers():
+            self.submit_callback()
+
+Key: 16777221 Text: '\r'
+
+
+
+Rank companies by R&D investment, net sales, or market cap.
+Compare sales growth vs. profit growth to flag margin improvements or deterioration.
+Aggregate data by Country or Region to compare national R&D intensity.
 
 
 
