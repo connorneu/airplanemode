@@ -244,6 +244,21 @@ def is_fresh_start(message_history):
     return True
 
 
+def is_prompt_for_current_dataset(user_prompt, llm, current_columns, original_columns):
+    message_history_check_columns = []
+    message_history_check_columns = update_messages(message_history_check_columns, 'system', "Are the column headers from this dataset likely to contain the data to answer my question? Output only YES or NO. Dataset columns:{} Question: \"\"\"{}\"\"\"", [current_columns, user_prompt])
+    firststart = time.time()
+    response = llm.create_chat_completion(messages=message_history_check_columns,
+                                            temperature=0.1)
+    print("---First Response Time %s seconds ---" % (time.time() - firststart))
+    print("Continue with current response:")
+    print(response)
+    is_current_data = response['choices'][0]['message']['content']
+    print("is current data")
+    print(is_current_data)
+    return is_current_data
+
+
 def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
     eval_attempts = 0
     print("MARKDOWNDF")

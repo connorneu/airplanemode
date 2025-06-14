@@ -294,10 +294,11 @@ Select a dataset to begin.
         self.retriever = None
         self.work_dir = None
         self.markdown_df = None
-        self.rerun = False
+        self.original_markdown_df = None
         self.old_message_history = None
         self.prev_df_markdown = None
-        self.prev_filepath = None
+        self.prev_filepath = None        
+
 
         # create directory for working files
         if not os.path.exists('work'):
@@ -694,6 +695,7 @@ Select a dataset to begin.
                 self.data1_col = list(self.data1.columns)    
                 self.llm = model.build_llm_cpp()
                 self.markdown_df = self.data1_trunc.to_markdown()
+                self.original_markdown_df = str(self.markdown_df)
                 self.tiny_df = self.tiny_markdown_df(self.data1)
                 print("Tiny Markdown")
                 print(self.tiny_df) 
@@ -766,19 +768,8 @@ Select a dataset to begin.
         self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignHCenter)
 
 
-
-
-
     def handle_suggestion_click(self, suggestion):
-        # Display the selected suggestion as a user input
-        #user_label = QLabel(f"User selected: {suggestion}")
         print("USER SELECTED SUGGESTION:", suggestion)
-        #user_label.setStyleSheet(
-        #    "color: #00ffcc; background-color: #0A0A0A; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
-        #)
-        #user_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        #self.chat_layout.addWidget(user_label)
-        
         user_label = QLabel()
         user_label.setStyleSheet(
             "color: #ffe1ad; background-color: #333333; padding: 5px; border-radius: 5px; font: 16px 'Ubuntu';"
@@ -790,21 +781,7 @@ Select a dataset to begin.
         user_label.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH)) * 1))
         user_label.setFixedHeight(user_label.sizeHint().height())
         self.chat_layout.addWidget(user_label, alignment= Qt.AlignmentFlag.AlignRight)
-
         self.submit_prompt(suggestion)
-        
-        # Trigger the model based on the suggestion
-        #import_path = self.data1_filepath
-        #output_path = os.path.join(self.work_dir, 'doData_Output.csv')
-        #if os.path.exists(output_path):
-        #    import_path = output_path
-        #    print('doData file exists. Import path equals doData_Output.csv')
-        #model_input = {"import_file":import_path, "user_input": suggestion, "output_path": output_path}
-        #data_columns = list(self.data1_trunc.columns)
-        #print("COLUMN NAMES")
-        #print(data_columns)
-        #self.message_history, code, self.markdown_df, explanation = model.run_model(model_input, self.llm, self.message_history, data_columns, self.markdown_df, self, self.rerun)
-        #self.handle_response(output_path, code, explanation)
 
 
     def display_data_preview(self, data):
@@ -987,21 +964,32 @@ Select a dataset to begin.
         self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
         if os.path.exists(self.output_path):
             print("Howtput exists")
-            self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
-            os.rename(self.output_path, self.import_path_rerun_filename)
-            import_path = self.import_path_rerun_filename
+            df_rerun = pd.read_csv(self.output_path , nrows=0)
+            df_original = pd.read_csv(self.data1_filepath)
+            rerun_headers = df_rerun.columns.tolist()
+            original_headers = df_original.columns.tolist()
+            print('rerunheaders:', rerun_headers)
+            is_current_dataset = model.is_prompt_for_current_dataset(user_input, self.llm, rerun_headers, original_headers)
+            print('is it current?')
+            if is_current_dataset:
+                print('yes it is')
+                self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
+                os.rename(self.output_path, self.import_path_rerun_filename)
+                import_path = self.import_path_rerun_filename
+            else:
+                print('no its not')
+                import_path = self.data1_filepath
+                self.markdown_df = self.original_markdown_df 
+                print('original import path:', import_path)
+                print('original markdown')
+                print(self.markdown_df)
         print('Inputpath:', import_path)
         print('Outputpath:', self.output_path)
         print('previouslyon:', self.prev_filepath)
         self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
         self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
         self.prev_df_markdown = self.markdown_df
-        self.old_message_history = self.message_history      
-        print('OLD MARKDOWN')
-        print(self.prev_df_markdown)
-        print()
-        print("MARKDOWN NEW")
-        print(self.markdown_df)   
+        self.old_message_history = self.message_history        
         self.run_model_with_loader()
 
 
@@ -1088,7 +1076,6 @@ Select a dataset to begin.
                 self.display_png_in_chat_layout(os.path.join(self.work_dir, 'doData_output_pic.png'))
             else:
                 self.display_result_data(self.data1_result)
-            self.rerun = True
             #self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt) # wtf is this
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
             QApplication.processEvents()
