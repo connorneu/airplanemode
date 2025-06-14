@@ -971,7 +971,7 @@ Select a dataset to begin.
             print('rerunheaders:', rerun_headers)
             is_current_dataset = model.is_prompt_for_current_dataset(user_input, self.llm, rerun_headers, original_headers)
             print('is it current?')
-            if is_current_dataset:
+            if 'yes' in is_current_dataset.lower():
                 print('yes it is')
                 self.import_path_rerun_filename = os.path.join(self.work_dir, 'doData_Output_rerun.csv')
                 os.rename(self.output_path, self.import_path_rerun_filename)
