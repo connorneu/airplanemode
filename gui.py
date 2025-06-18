@@ -497,13 +497,15 @@ Select a dataset to begin.
             except:
                 return pd.read_csv(filepath, encoding='windows-1252')
         elif '.txt' in filepath:
-            sniffer = csv.Sniffer()
-            dialect = sniffer.sniff(filepath)
-            print('dialect', dialect)
-            return pd.read_csv(filepath, sep=dialect) #untested
+            with open(filepath, 'r', newline='') as f:
+                sample = f.read(1024)
+                f.seek(0)
+                sniffer = csv.Sniffer()
+                dialect = sniffer.sniff(sample)
+            return pd.read_csv(filepath, dialect=dialect) 
         else:
             print('Unsuported file type')
-            return 'Unsuported file type'
+            raise RuntimeError("Unsuported file type")
         
 
     def create_tiny_series(self, df, col):
@@ -672,7 +674,13 @@ Select a dataset to begin.
         return df
 
 
+    #def verify_spreadsheet(file_path):
+
+    
+
     def handle_file_upload(self, file_path):
+            
+
             self.file_drop_area.setVisible(False)
             self.input_box.setVisible(True)
             self.submit_button.setVisible(True)

@@ -1,3 +1,5 @@
+! validate spreadsheet on upload
+
 * can you chat    ! fuck chat    -> INtro / Help
 
 * on failure -> hide table and ?reset message history?
