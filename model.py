@@ -250,13 +250,27 @@ def is_prompt_for_current_dataset(user_prompt, llm, current_columns, original_co
     firststart = time.time()
     response = llm.create_chat_completion(messages=message_history_check_columns,
                                             temperature=0.1)
-    print("---First Response Time %s seconds ---" % (time.time() - firststart))
+    print("---Is Prompt for Current Dataset Time %s seconds ---" % (time.time() - firststart))
     print("Continue with current response:")
     print(response)
     is_current_data = response['choices'][0]['message']['content']
     print("is current data")
     print(is_current_data)
     return is_current_data
+
+
+def is_column_headers(llm, col_headers):
+    message_history_column_headers = []
+    message_history_column_headers = update_messages(message_history_column_headers, 'system', "Are these values likely column headers? Output only YES or NO. Dataset columns:{}", col_headers)
+    starttime = time.time()
+    response = llm.create_chat_completion(messages=message_history_column_headers, temperature=0.1)
+    print("---Is Column Headers Time %s seconds ---" % (time.time() - starttime))
+    print("Is column headers response:")
+    print(response)
+    is_column_headers = response['choices'][0]['message']['content']
+    print("is column headers")
+    print(is_column_headers)
+    return is_column_headers
 
 
 def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):

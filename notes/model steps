@@ -1,6 +1,8 @@
 ! validate spreadsheet on upload
 
-! if result is identical to input run again
+! if result is identical to input run again *fixed
+
+CHECK ODS
 
 * can you chat    ! fuck chat    -> INtro / Help
 

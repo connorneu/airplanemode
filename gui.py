@@ -504,7 +504,7 @@ Select a dataset to begin.
                 dialect = sniffer.sniff(sample)
             return pd.read_csv(filepath, dialect=dialect) 
         else:
-            raise RuntimeError("Unsuported file type")
+            raise RuntimeError("Unsuported file type. Supported file types are Excel, csv, and txt files.")
         
 
     def create_tiny_series(self, df, col):
@@ -673,13 +673,15 @@ Select a dataset to begin.
         return df
 
 
-    #def verify_spreadsheet(file_path):
+    def verify_is_column_headers(self):
+        df_header_only = pd.read_csv(self.data1_filepath, nrows=0)
+        headers = df_header_only.columns.tolist()
+        is_column_headers = model.is_column_headers(self.llm, headers)
+        if 'no' in is_column_headers.lower():
+            raise RuntimeError("No column headers detected. This app currently only supports tabular data such as spreadsheets")
 
-    
 
     def handle_file_upload(self, file_path):
-            
-
             self.file_drop_area.setVisible(False)
             self.input_box.setVisible(True)
             self.submit_button.setVisible(True)
@@ -701,6 +703,7 @@ Select a dataset to begin.
                 self.data1_trunc = self.minimize_embedded_df(self.data1)
                 self.data1_col = list(self.data1.columns)    
                 self.llm = model.build_llm_cpp()
+                self.verify_is_column_headers()
                 self.markdown_df = self.data1_trunc.to_markdown()
                 self.original_markdown_df = str(self.markdown_df)
                 self.tiny_df = self.tiny_markdown_df(self.data1)
@@ -972,7 +975,7 @@ Select a dataset to begin.
         if os.path.exists(self.output_path):
             print("Howtput exists")
             df_rerun = pd.read_csv(self.output_path , nrows=0)
-            df_original = pd.read_csv(self.data1_filepath)
+            df_original = pd.read_csv(self.data1_filepath, nrows=0)
             rerun_headers = df_rerun.columns.tolist()
             original_headers = df_original.columns.tolist()
             print('rerunheaders:', rerun_headers)
