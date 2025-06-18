@@ -504,7 +504,6 @@ Select a dataset to begin.
                 dialect = sniffer.sniff(sample)
             return pd.read_csv(filepath, dialect=dialect) 
         else:
-            print('Unsuported file type')
             raise RuntimeError("Unsuported file type")
         
 

@@ -291,6 +291,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
     print('Output path escaped:', output_path)
     print('Prev path escaped:', prev_path)
     while not solved and eval_attempts < 4:
+        is_input_equals_output = False
         print('MEssages')
         print(message_history)
         timetotal = time.time()
@@ -327,13 +328,24 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
         print("DiditRun?", isRan)
         #if not check_output_exists(output_path):
         if isRan:
+            # if the new df is same as original then nothing happened 
+            df_original = pd.read_csv(input_path)
+            df_result = pd.read_csv(output_path)
+            if df_original.equals(df_result):
+                print("\n!THE INPUT AND THE OUTPUT ARE THE SAME: isRan = False\n")
+                isRan = False
+                is_input_equals_output = True
+        if isRan:
             print('SOLVED.')
             solved = True
         else:
             print('Evaluation failed.')
             eval_attempts += 1
             print("eval attempts:", eval_attempts)
-            message_history = reset_prompt_history(markdown_df, input_task)
+            if not is_input_equals_output:
+                message_history = reset_prompt_history(markdown_df, input_task)
+            else:
+                message_history = update_messages(message_history, 'system', 'There were no changes made to the original file. The analysis you performed is invisible. Output your calculations to csv as previously instructed.')
         print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
     if not solved:
         print("Yo Filed.")

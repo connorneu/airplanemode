@@ -1,5 +1,7 @@
 ! validate spreadsheet on upload
 
+! if result is identical to input run again
+
 * can you chat    ! fuck chat    -> INtro / Help
 
 * on failure -> hide table and ?reset message history?
