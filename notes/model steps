@@ -1,8 +1,12 @@
-! validate spreadsheet on upload
+It shoudl never hang on loading wheel. Add error handling.
 
-! if result is identical to input run again *fixed
+add cryptographics
 
-CHECK ODS
+validate spreadsheet on upload *fixed
+
+if result is identical to input run again *fixed
+
+CHECK ODS - no ods usppoert
 
 * can you chat    ! fuck chat    -> INtro / Help
 
@@ -19,39 +23,35 @@ I need to give more rows of context -> no
 
 Show inntermediary output while loading -> no
 
-Sentiment analysis?
+Sentiment analysis? -> no
 
-consecutive plots??
+consecutive plots?? -> no
 
-improve summary
-
-
-
-contrast codle:#ffcc66
+improve summary -> not right now
 
 
-
-
-        print("Key:", event.key(), "Text:", repr(event.text()))
-        if (key in (Qt.Key_Return, Qt.Key_Enter) or event.text() in ("\r", "\n")) and not event.modifiers():
-            self.submit_callback()
-
-Key: 16777221 Text: '\r'
+labels_roseter
+how man have nan
+remove all rows with Nan entries
+create a graph showing number of active and closed status 
+    -> error No such file or directory: '/home/kman/VS_Code/projects/AirplaneModeAI/work/doData_Output.csv'
+[not asked] create a graph showing count of individual countrues
 
 
 
-Rank companies by R&D investment, net sales, or market cap.
-Compare sales growth vs. profit growth to flag margin improvements or deterioration.
-Aggregate data by Country or Region to compare national R&D intensity.
+warehouse
+graph the number of years
+graph year and count
+hangs--
 
 
 
 
 
 
+!! I THINK THIS IS A PROBLEM FOR A LATER VERSION :: Being able to revert to previous versions of file after more than one edit made.
 
 
-!! I THINK THIS IS A PROBLEM FOR A LATER VERSION 
 I ask what the most popular [COLUMN] is and I get a result
 Problems:
  1. (less bad) the result is a column of all the columns without any headers- one of them contains the name

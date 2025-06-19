@@ -62,9 +62,13 @@ class ModelRunnerThread(QThread):
 
 
     def run(self):
-        self.message_history, self.code, self.markdown_df, self.explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.work_dir)
-        self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)  # Emit results back to the main thread
-
+        try:
+            self.message_history, self.code, self.markdown_df, self.explanation = self.model.run_model(self.model_input, self.llm, self.message_history, self.markdown_df, self.parent, self.work_dir)
+            self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)  # Emit results back to the main thread
+        except Exception as e:
+            self.explanation = 'failure.'
+            self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)
+            print('now we fucked ehre')
 
 class SuggestionRunnerThread(QThread):
     finished = Signal(object)
@@ -370,13 +374,17 @@ Select a dataset to begin.
     
     def on_model_finished(self, message_history, code, markdown_df, explanation):
         """Handles the completion of `run_model`."""
+        print('umadeithere')
         self.message_history = message_history
         self.markdown_df = markdown_df
         isPlot = False
-        if 'import matplotlib.pyplot as plt' in code:
-            isPlot = True
-        self.remove_loader()  # Stop the loading animation
-        self.handle_result(isPlot)
+        self.remove_loader()
+        if code:
+            if 'import matplotlib.pyplot as plt' in code:
+                isPlot = True
+            self.handle_result(isPlot)
+        else:
+            self.psudo_type("There was an error processing your data.", '#E70105')
 
     
     def on_suggestions_finished(self, suggestions):
@@ -384,7 +392,6 @@ Select a dataset to begin.
         self.suggestions = suggestions
         self.remove_loader() 
         self.handle_suggestions() 
-
 
     
     def handle_result(self, isPlot):
@@ -427,7 +434,7 @@ Select a dataset to begin.
         isLabel = False
         self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        self.label.setStyleSheet(f"color:{font_color}; background-color: #1c1c1c; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
+        self.label.setStyleSheet(f"color:{font_color}; background-color: #1a1a1a; padding: 5px; border-radius: 25px;font: 16px 'Ubuntu';")
         self.label.setWordWrap(True)
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.label.setSizePolicy(size_policy)
@@ -999,7 +1006,7 @@ Select a dataset to begin.
         self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
         self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
         self.prev_df_markdown = self.markdown_df
-        self.old_message_history = self.message_history        
+        self.old_message_history = self.message_history      
         self.run_model_with_loader()
 
 
@@ -1018,7 +1025,7 @@ Select a dataset to begin.
 
         image_label.setPixmap(pixmap)
         image_label.setAlignment(Qt.AlignLeft)
-        image_label.setStyleSheet("padding: 5px; background-color: #1c1c1c; border-radius: 5px;")
+        image_label.setStyleSheet("padding: 5px; background-color: #1a1a1a; border-radius: 5px;")
 
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         image_label.setSizePolicy(size_policy)

@@ -274,102 +274,108 @@ def is_column_headers(llm, col_headers):
 
 
 def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
-    eval_attempts = 0
-    print("MARKDOWNDF")
-    print(markdown_df)
-    global ui
-    ui = ui_g
-    input_path = user_input['import_file']
-    input_task = user_input['user_input']
-    output_path = user_input['output_path']
-    prev_path = user_input['prev_path']
-    is_previous_dataset = False
-    if detect_prompt_injection(input_task):
-        print('User Injection detected')
-        return 'System Failure.'
-    if is_fresh_start(message_history):
-        print('fresh start')
-        message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
-        message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
-        input_path = escape_filepath(input_path)
-        output_path = escape_filepath(output_path)
-        prev_path = escape_filepath(prev_path)
-    else:
-        print('not so fresh')
-        message_history = update_messages(message_history, 'system', "Write Python code to do what the user is asking you to do to their uploaded data while considering their previous prompts. Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)        
-    solved = False
-    print('Input path:', input_path)
-    print('Output path:', output_path)
-    print('Prev Path:', prev_path)
-    print('Input path escaped:', input_path)
-    print('Output path escaped:', output_path)
-    print('Prev path escaped:', prev_path)
-    while not solved and eval_attempts < 4:
-        is_input_equals_output = False
-        print('MEssages')
-        print(message_history)
-        timetotal = time.time()
-        print("isSolved:", solved)
-        firststart = time.time()
-        #calculate_history_length(message_history, markdown_df, input_task)
-        response = llm.create_chat_completion(messages=message_history,
-                                               temperature=0.1)
-        print("---First Response Time %s seconds ---" % (time.time() - firststart))
-        print("Response:")
-        print(response)
-        response_code = response['choices'][0]['message']['content']
-        print("response code")
-        print(response_code)
-        message_history = update_messages(message_history, 'assistant', response_code)
-        code = extract_python_only(response_code)
-        if 'this is a redo' in response_code.lower():
-            print('rerun detected.')
-            input_path = prev_path
-        code = update_paths(code, input_path, output_path)
-        #code = remove_elem(code, '#')
-        #code = remove_elem(code, 'input(', isreplace=True)
-        #if False:
-        #if gui.check_machine_competence():
-        #    code, message_history = analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path)
-        code = find_print_line_commas(code)
-        code = replace_prints(code)
-        code = remove_main(code)
-        #code = force_plot_show(code)
-        code = force_save_fig(code, work_dir)
-        code = force_coerce(code)
-        eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
-        print("RUN MODEL EVAL:", eval_attempts)
-        print("DiditRun?", isRan)
-        #if not check_output_exists(output_path):
-        if isRan:
-            # if the new df is same as original then nothing happened 
-            df_original = pd.read_csv(input_path)
-            df_result = pd.read_csv(output_path)
-            if df_original.equals(df_result):
-                print("\n!THE INPUT AND THE OUTPUT ARE THE SAME: isRan = False\n")
-                isRan = False
-                is_input_equals_output = True
-        if isRan:
-            print('SOLVED.')
-            solved = True
+    try:
+        eval_attempts = 0
+        print("MARKDOWNDF")
+        print(markdown_df)
+        global ui
+        ui = ui_g
+        input_path = user_input['import_file']
+        input_task = user_input['user_input']
+        output_path = user_input['output_path']
+        prev_path = user_input['prev_path']
+        is_previous_dataset = False
+        if detect_prompt_injection(input_task):
+            print('User Injection detected')
+            return 'System Failure.'
+        if is_fresh_start(message_history):
+            print('fresh start')
+            message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
+            message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
+            input_path = escape_filepath(input_path)
+            output_path = escape_filepath(output_path)
+            prev_path = escape_filepath(prev_path)
         else:
-            print('Evaluation failed.')
-            eval_attempts += 1
-            print("eval attempts:", eval_attempts)
-            if not is_input_equals_output:
-                message_history = reset_prompt_history(markdown_df, input_task)
+            print('not so fresh')
+            message_history = update_messages(message_history, 'system', "Write Python code to do what the user is asking you to do to their uploaded data while considering their previous prompts. Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)        
+        solved = False
+        print('Input path:', input_path)
+        print('Output path:', output_path)
+        print('Prev Path:', prev_path)
+        print('Input path escaped:', input_path)
+        print('Output path escaped:', output_path)
+        print('Prev path escaped:', prev_path)
+        while not solved and eval_attempts < 4:
+            is_input_equals_output = False
+            print('MEssages')
+            print(message_history)
+            timetotal = time.time()
+            print("isSolved:", solved)
+            firststart = time.time()
+            #calculate_history_length(message_history, markdown_df, input_task)
+            response = llm.create_chat_completion(messages=message_history,
+                                                temperature=0.1)
+            print("---First Response Time %s seconds ---" % (time.time() - firststart))
+            print("Response:")
+            print(response)
+            response_code = response['choices'][0]['message']['content']
+            print("response code")
+            print(response_code)
+            message_history = update_messages(message_history, 'assistant', response_code)
+            code = extract_python_only(response_code)
+            if 'this is a redo' in response_code.lower():
+                print('rerun detected.')
+                input_path = prev_path
+            code = update_paths(code, input_path, output_path)
+            #code = remove_elem(code, '#')
+            #code = remove_elem(code, 'input(', isreplace=True)
+            #if False:
+            #if gui.check_machine_competence():
+            #    code, message_history = analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path)
+            code = find_print_line_commas(code)
+            code = replace_prints(code)
+            code = remove_main(code)
+            #code = force_plot_show(code)
+            code, isPlot = force_save_fig(code, work_dir)
+            code = force_coerce(code)
+            eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
+            print("RUN MODEL EVAL:", eval_attempts)
+            print("DiditRun?", isRan)
+            #if not check_output_exists(output_path):
+            if isRan:
+                # if the new df is same as original then nothing happened 
+                if not isPlot:
+                # if plot then theres no dodataoutput
+                    df_original = pd.read_csv(input_path)
+                    df_result = pd.read_csv(output_path)
+                    if df_original.equals(df_result):
+                        print("\n!THE INPUT AND THE OUTPUT ARE THE SAME: isRan = False\n")
+                        isRan = False
+                        is_input_equals_output = True
+            if isRan:
+                print('SOLVED.')
+                solved = True
             else:
-                message_history = update_messages(message_history, 'system', 'There were no changes made to the original file. The analysis you performed is invisible. Output your calculations to csv as previously instructed.')
-        print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
-    if not solved:
-        print("Yo Filed.")
-        explanation = 'I was unable to process your request. Please rephrase your question and try again.'        
-    else:
-        print('run mode complete.')
-        #xplanation = 'Your changes have been applied to your data.'
-        #if gui.check_machine_competence():
-        explanation = generate_description(code, llm)
-    return message_history, code, markdown_df, explanation
+                print('Evaluation failed.')
+                eval_attempts += 1
+                print("eval attempts:", eval_attempts)
+                if not is_input_equals_output:
+                    message_history = reset_prompt_history(markdown_df, input_task)
+                else:
+                    message_history = update_messages(message_history, 'system', 'There were no changes made to the original file. The analysis you performed is invisible. Output your calculations to csv as previously instructed.')
+            print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
+        if not solved:
+            print("Yo Filed.")
+            explanation = 'I was unable to process your request. Please rephrase your question and try again.'        
+        else:
+            print('run mode complete.')
+            #xplanation = 'Your changes have been applied to your data.'
+            #if gui.check_machine_competence():
+            explanation = generate_description(code, llm)
+        return message_history, code, markdown_df, explanation
+    except:
+        print('fucked here')
+        RuntimeError("There was an error processing your data. Please try again.")
 
 
 def security_check(code):
@@ -488,7 +494,9 @@ def remove_line(code, badline):
 
 
 def force_save_fig(code, work_dir):
+    isPlot = False
     if '.plot(' in code or '.savefig(' in code:
+        isPlot=True
         print('we are plotting')
         if 'import matplotlib.pyplot as plt' not  in code:
             code = 'import matplotlib.pyplot as plt' + '\n' + code
@@ -503,9 +511,9 @@ def force_save_fig(code, work_dir):
         code += '\n' + f"plt.savefig(\'" + plt_path + "\')"
         print('chig')
         print(code)
-        return code
+        return code, isPlot
     else:
-        return code
+        return code, isPlot
 
 
 def check_output_exists(outpath):
