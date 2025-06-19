@@ -13,19 +13,19 @@ from dateutil.parser import parse
 import traceback
 import ast
 import csv
-from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-from langchain_core.prompts import ChatPromptTemplate
-from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
+#from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
+#from langchain_core.prompts import ChatPromptTemplate
+#from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
 import datetime
 import time
 # from pandas.tseries.api import guess_datetime_format
 import numpy as np
 from random import randrange
-import asyncio
+#import asyncio
 import time
 import multiprocessing
-import threading
-import random
+#import threading
+#import random
 import shutil
 
 # pandas version for llama was 1.5.2
@@ -284,7 +284,7 @@ Select a dataset to begin.
         self.data1_trunc = None
         self.data1_result = None
         self.data1_filepath = None
-        self.client = model.build_client()
+        #self.client = model.build_client()
         #self.message_history = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template(self.system_prompt)])
         self.message_history = [{
           "role": "system",
@@ -1029,13 +1029,13 @@ Select a dataset to begin.
 
         size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         image_label.setSizePolicy(size_policy)
-        
-        # Save result
+
+        # Save button
         download_button = QPushButton()
         download_button.setStyleSheet("""
             QPushButton {
                 background-color: #1a1a1a;
-                color: #f0e5cf;  /* warm off-white */
+                color: #f0e5cf;
                 font: 14px 'Ubuntu Mono', monospace;
                 border: 1px solid #444;
                 border-radius: 4px;
@@ -1056,14 +1056,23 @@ Select a dataset to begin.
         download_button.setToolTip("Save Image")
         download_button.clicked.connect(self.save_png_to_file)
 
-        # Layout for the table and download button
-        table_layout = QVBoxLayout()
-        table_layout.addWidget(image_label)
-        table_layout.addWidget(download_button, alignment=Qt.AlignmentFlag.AlignRight)
+        # Row layout to align button to the right below image
+        button_row = QHBoxLayout()
+        button_row.addStretch()
+        button_row.addWidget(download_button)
 
-        container_widget = QWidget()
-        container_widget.setLayout(table_layout)
-        self.chat_layout.addWidget(container_widget)
+        # Vertical layout: image on top, button underneath right-aligned
+        image_layout = QVBoxLayout()
+        image_layout.addWidget(image_label)
+        image_layout.addLayout(button_row)
+
+        # Wrap in a QWidget to contain layout properly
+        container = QWidget()
+        container.setLayout(image_layout)
+
+        # Add to chat layout (left-aligned)
+        self.chat_layout.addWidget(container, alignment=Qt.AlignmentFlag.AlignLeft)
+
 
 
     def ai_response(self, ai_response, font_color='#ffcc66', font_size='16px'):

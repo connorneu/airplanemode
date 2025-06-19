@@ -1,31 +1,31 @@
 import os
 import sys
 import pandas as pd #changed from 1.5.2
-import ollama
+#import ollama
 import traceback
 import ast
 import re
-from ollama import Client
-from langchain_core.vectorstores import InMemoryVectorStore
-from langchain_ollama import OllamaEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_community.vectorstores import Chroma
-from langchain_community import embeddings
-from langchain.text_splitter import CharacterTextSplitter
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain.retrievers.multi_query import MultiQueryRetriever
-from langchain.chains import create_retrieval_chain
-from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_community.document_loaders import DataFrameLoader
-from langchain_community.llms import Ollama
-from langchain_ollama import OllamaEmbeddings
-from langchain_ollama import OllamaLLM
-from langchain_core.prompts import MessagesPlaceholder
-from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-from langchain.chains import create_history_aware_retriever
-from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
-from langchain_core.prompts import PromptTemplate
+#from ollama import Client
+#from langchain_core.vectorstores import InMemoryVectorStore
+#from langchain_ollama import OllamaEmbeddings
+#from langchain_community.vectorstores import FAISS
+#from langchain_community.vectorstores import Chroma
+#from langchain_community import embeddings
+#from langchain.text_splitter import CharacterTextSplitter
+#from langchain_text_splitters import RecursiveCharacterTextSplitter
+#from langchain.retrievers.multi_query import MultiQueryRetriever
+#from langchain.chains import create_retrieval_chain
+#from langchain.chains.combine_documents import create_stuff_documents_chain
+#from langchain_core.prompts import ChatPromptTemplate
+#from langchain_community.document_loaders import DataFrameLoader
+#from langchain_community.llms import Ollama
+#from langchain_ollama import OllamaEmbeddings
+#from langchain_ollama import OllamaLLM
+#from langchain_core.prompts import MessagesPlaceholder
+#from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
+#from langchain.chains import create_history_aware_retriever
+#from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
+#from langchain_core.prompts import PromptTemplate
 import time
 import copy
 from llama_cpp import Llama

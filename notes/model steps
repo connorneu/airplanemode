@@ -1,4 +1,9 @@
-It shoudl never hang on loading wheel. Add error handling.
+! mentiono  website that its not limited by size -, no rag << huge file limit
+    -> it does simple things but does them offline
+
+! it keeps saying Summarized in 3 words
+
+It shoudl never hang on loading wheel. Add error handling. *-> i think it's fixed
 
 add cryptographics
 
