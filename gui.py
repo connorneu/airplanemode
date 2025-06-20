@@ -28,6 +28,12 @@ import multiprocessing
 #import random
 import shutil
 
+def resource_path(relative_path):
+    """ Get absolute path to resource (compatible with PyInstaller) """
+    if getattr(sys, 'frozen', False):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.join(os.path.abspath("."), relative_path)
+
 # pandas version for llama was 1.5.2
 
 SCREENWIDTH = 0.5
@@ -411,9 +417,11 @@ Select a dataset to begin.
             isSuggestion_success = True
             print("suggestion success")
         except:
+            suggestions = ['Remove all missing values.',
+            'Create a graph to hep me better understand my data.',
+            'Group my data together and calculate summary statistics.'] 
             print('SUggestion FAILED')
             print(suggestions)
-            trycount += 1
         if not isSuggestion_success:
             print("Default suggestions")
             suggestions = ['Select all sales between Jan 01 and March 31 that have an expected revenue between $10,000 and 25,000.',

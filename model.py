@@ -28,6 +28,30 @@ import re
 #from langchain_core.prompts import PromptTemplate
 import time
 import copy
+import ctypes
+import os
+import sys
+
+
+
+#if getattr(sys, 'frozen', False):
+#    base_dir = os.path.dirname(sys.executable)
+#    os.environ["LD_LIBRARY_PATH"] = base_dir
+#    try:
+#        # Required to reload the dynamic linker with new path
+#        import ctypes
+#        ctypes.CDLL(None)
+#    except Exception as e:
+#        print("LD_LIBRARY_PATH failed:", e)
+
+if getattr(sys, 'frozen', False):
+    # Running from PyInstaller bundle
+    base_path = sys._MEIPASS if hasattr(sys, "_MEIPASS") else os.path.dirname(sys.executable)
+else:
+    # Running from source
+    base_path = os.path.abspath(".")
+
+
 from llama_cpp import Llama
 import gui
 
@@ -77,8 +101,8 @@ def create_partial_file(d, p, n):
         for line in head:
             text_file.write(line.decode())  
 
-def build_client():
-    return Client()
+#def build_client():
+#    return Client()
 
 
 def run_model_with_retreiver(user_input, llm, retriever, message_history, myui):
@@ -979,13 +1003,15 @@ def load_model():
         )
     if True:
         llm = Llama(
-                    "models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
+                    #"models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
+                    os.path.join(base_path, "models", "Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf"),
                     n_ctx=4096,
                     n_batch=4096,
                     n_ubatch=4096,
                     verbose=False,
                     threads=6)
-    
+    import llama_cpp
+    print(llama_cpp.llama_cpp._lib.llama_print_system_info().decode())
     print('model downloaded')
     return llm
     
@@ -1083,6 +1109,7 @@ def generate_suggestions(llm, df):
 
 def clean_suggestions(suggestions):
     try:
+        suggestions = remove_nasty_markdown(suggestions)
         match = re.search(r'\[.*?\]', suggestions)
         result = match.group(0)
         print('cleaned:', result)
@@ -1091,7 +1118,20 @@ def clean_suggestions(suggestions):
         print("Failed to clean suggestions.")
         traceback.format_exc()
         return suggestions
-    
+
+
+def remove_nasty_markdown(suggestions):
+    print('prenasty')
+    print(suggestions)
+    c = ''
+    for line in suggestions.splitlines():
+        print(line)
+        if '`' not in line:
+            c += line + '\n'
+    print('postnasty')
+    print(c)
+    return c
+
 
 def making_tokens():
     from cryptography.fernet import Fernet
