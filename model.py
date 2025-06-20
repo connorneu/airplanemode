@@ -285,8 +285,10 @@ def is_prompt_for_current_dataset(user_prompt, llm, current_columns, original_co
 
 def is_column_headers(llm, col_headers):
     message_history_column_headers = []
-    message_history_column_headers = update_messages(message_history_column_headers, 'system', "Are these values likely column headers? Output only YES or NO. Dataset columns:{}", col_headers)
+    message_history_column_headers = update_messages(message_history_column_headers, 'system', "Is this a list of column headers? Output YES or NO. Dataset columns:{}", str(col_headers))
     starttime = time.time()
+    print('ss')
+    print(message_history_column_headers)
     response = llm.create_chat_completion(messages=message_history_column_headers, temperature=0.1)
     print("---Is Column Headers Time %s seconds ---" % (time.time() - starttime))
     print("Is column headers response:")

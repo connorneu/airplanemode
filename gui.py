@@ -311,17 +311,38 @@ Select a dataset to begin.
 
 
         # create directory for working files
-        if not os.path.exists('work'):
-            os.makedirs('work')
+        if getattr(sys, 'frozen', False):
+            # Running as a PyInstaller bundle
+            base_dir = os.path.dirname(sys.executable)
+            self.work_dir = os.path.join(base_dir, 'work')
         else:
+            # Running as a normal Python script
+            #base_dir = os.path.dirname(os.path.abspath(__file__))
+            self.work_dir = os.path.join(os.getcwd(), 'work')
+        print('DIRRR', self.work_dir)
+        if not os.path.exists(self.work_dir):
+            os.makedirs(self.work_dir)
+        else:
+            print('exists!~')
             #if exist clear
-            for filename in os.listdir('work'):
-                file_path = os.path.join('work', filename)
+            for filename in os.listdir(self.work_dir):
+                file_path = os.path.join(self.work_dir, filename)
+                print('removing::', file_path)
                 if os.path.isfile(file_path):
                     os.remove(file_path)
-            print('work dir cleared')
-        self.work_dir = os.path.join(os.getcwd(), 'work')
+            #print('work dir cleared')
 
+
+        #self.work_dir = os.path.join(os.getcwd(), 'work')
+        #if getattr(sys, 'frozen', False):
+        #    # Running as a PyInstaller bundle
+        #    base_dir = os.path.dirname(sys.executable)
+        #    self.work_dir = os.path.join(base_dir, 'work')
+        #else:
+        #    # Running as a normal Python script
+        #    #base_dir = os.path.dirname(os.path.abspath(__file__))
+        #    self.work_dir = os.path.join(os.getcwd(), 'work')
+        print('workdir:', self.work_dir)
 
 
 
@@ -693,7 +714,7 @@ Select a dataset to begin.
         headers = df_header_only.columns.tolist()
         is_column_headers = model.is_column_headers(self.llm, headers)
         if 'no' in is_column_headers.lower():
-            raise RuntimeError("No column headers detected. This app currently only supports tabular data such as spreadsheets")
+            raise RuntimeError("No column headers detected. This app currently only supports tabular data such as spreadsheets.")
 
 
     def handle_file_upload(self, file_path):
