@@ -391,7 +391,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
         if not solved:
             print("Yo Filed.")
-            explanation = 'I was unable to process your request. Please rephrase your question and try again.'        
+            explanation = 'Unable to process your request. Please rephrase your question and try again.'        
         else:
             print('run mode complete.')
             #xplanation = 'Your changes have been applied to your data.'
@@ -520,7 +520,7 @@ def remove_line(code, badline):
 
 def force_save_fig(code, work_dir):
     isPlot = False
-    if '.plot(' in code or '.savefig(' in code:
+    if '.plot(' in code or '.savefig(' in code or 'plt.show()' in code:
         isPlot=True
         print('we are plotting')
         if 'import matplotlib.pyplot as plt' not  in code:
@@ -1005,7 +1005,8 @@ def load_model():
     if True:
         llm = Llama(
                     #"models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
-                    os.path.join(base_path, "models", "Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf"),
+                    #os.path.join(base_path, "models", "Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf"),
+                    os.path.join(base_path, "models", "model.gguf"),
                     n_ctx=4096,
                     n_batch=4096,
                     n_ubatch=4096,
@@ -1122,15 +1123,10 @@ def clean_suggestions(suggestions):
 
 
 def remove_nasty_markdown(suggestions):
-    print('prenasty')
-    print(suggestions)
     c = ''
     for line in suggestions.splitlines():
-        print(line)
         if '`' not in line:
             c += line + '\n'
-    print('postnasty')
-    print(c)
     return c
 
 

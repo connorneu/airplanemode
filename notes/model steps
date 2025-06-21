@@ -1,6 +1,15 @@
-! SOCCER PLAYERS IS NOT COLUMN HEADERS
+! consecutive plots (after consecutive files)
+    - student sleep patterns
+    - create a bar chart to compare the sleep duration of students by gender
+(shit: on error consecutive prompts cant reset or u just get second prompt which doesnt make sense)
+
+
+
 ! mentiono  website that its not limited by size -, no rag << huge file limit
     -> it does simple things but does them offline
+
+? on error -> feed stacktrace to llm and say phrase this so user understands what happened
+? gabby chat?
 
 ! it keeps saying Summarized in 3 words
 

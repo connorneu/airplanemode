@@ -309,7 +309,6 @@ Select a dataset to begin.
         self.prev_df_markdown = None
         self.prev_filepath = None        
 
-
         # create directory for working files
         if getattr(sys, 'frozen', False):
             # Running as a PyInstaller bundle
@@ -356,7 +355,7 @@ Select a dataset to begin.
             self.input_box.blockSignals(False)
 
 
-    def add_loader(self):
+    def add_loader(self, is_suggestions):
         self.movie_label = QLabel(self)
         load_gif_path = resource_path(os.path.join('images', 'load.gif'))
         self.movie = QMovie(load_gif_path)
@@ -366,7 +365,12 @@ Select a dataset to begin.
         self.chat_layout.addWidget(self.movie_label)
         self.movie.start()
         QApplication.processEvents()
-        QTimer.singleShot(0, self.scroll_to_bottom)
+        if is_suggestions:
+            print('sugestiontimer')
+            QTimer.singleShot(100, self.scroll_to_bottom)    
+        else:
+            print('notsugestiontimer')
+            QTimer.singleShot(0, self.scroll_to_bottom)
     
 
     def scroll_to_bottom(self):
@@ -375,16 +379,16 @@ Select a dataset to begin.
 
 
     def run_suggestion_with_loader(self):
-        self.add_loader()
-        print('start suggestion')
+        self.add_loader(is_suggestions=True)
         self.run_suggestion_thread = SuggestionRunnerThread(model, self.llm, self.tiny_df, self)
         self.run_suggestion_thread.finished.connect(self.on_suggestions_finished)
         self.run_suggestion_thread.start()
 
 
+
     def run_model_with_loader(self):
         """Runs `run_model` in a non-blocking way while keeping the UI responsive."""
-        self.add_loader()
+        self.add_loader(is_suggestions=False)
         # Run `run_model` inside QThread to keep the UI responsive
         self.run_model_thread = ModelRunnerThread(model, self.model_input, self.llm, self.message_history, self.markdown_df, self, self.work_dir)
         self.run_model_thread.finished.connect(self.on_model_finished)  # Connect result handler
@@ -423,6 +427,7 @@ Select a dataset to begin.
     
     def handle_result(self, isPlot):
         try:
+            print('REMOVING1', self.import_path_rerun_filename)
             os.remove(self.import_path_rerun_filename)
         except:
             pass
@@ -739,7 +744,7 @@ Select a dataset to begin.
                 self.data1_trunc = self.minimize_embedded_df(self.data1)
                 self.data1_col = list(self.data1.columns)    
                 self.llm = model.build_llm_cpp()
-                self.verify_is_column_headers()
+                #self.verify_is_column_headers()
                 self.markdown_df = self.data1_trunc.to_markdown()
                 self.original_markdown_df = str(self.markdown_df)
                 self.tiny_df = self.tiny_markdown_df(self.data1)
@@ -810,8 +815,10 @@ Select a dataset to begin.
         # Wrap the layout in a QWidget and add to chat layout
         button_container = QWidget()
         button_container.setLayout(button_layout)
-
         self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignHCenter)
+        print('suggestion scroll')
+        QApplication.processEvents()
+        QTimer.singleShot(0, self.scroll_to_bottom)  
 
 
     def handle_suggestion_click(self, suggestion):
@@ -976,10 +983,18 @@ Select a dataset to begin.
 
 
     def upload_additional_file(self):
-        for filename in os.listdir('work'):
-                file_path = os.path.join('work', filename)
+        print('workdir uploadadditional', self.work_dir)
+        for filename in os.listdir(self.work_dir):
+                file_path = os.path.join(self.work_dir, filename)
+                print('deleting', file_path)
                 if os.path.isfile(file_path):
+                    print('deleted.')
                     os.remove(file_path)
+        self.message_history = [{
+          "role": "system",
+          "content": self.system_prompt
+
+        }]
         self.open_file_dialog()
 
 
@@ -1033,7 +1048,6 @@ Select a dataset to begin.
         print('Outputpath:', self.output_path)
         print('previouslyon:', self.prev_filepath)
         self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
-        self.data1_trunc.to_csv(os.path.join(self.work_dir, 't.csv'))
         self.prev_df_markdown = self.markdown_df
         self.old_message_history = self.message_history      
         self.run_model_with_loader()
