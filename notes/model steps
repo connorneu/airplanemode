@@ -1,9 +1,19 @@
-! consecutive plots (after consecutive files)
+consecutive plots (after consecutive files)
     - student sleep patterns
     - create a bar chart to compare the sleep duration of students by gender
 (shit: on error consecutive prompts cant reset or u just get second prompt which doesnt make sense)
+maybesolved
+
+[wasnot able to recreate this one]
+student_lifestle
+find the correlation between study hours and GPA for the dataset
+create a graph with both study_hours_per_day and extracurricular_hours_per_day
+create a grah with study hours on x axis and extracurricular hours on y axis
+_>makje dots darkpruple
 
 
+
+! run many consecutive plots and handle odd behavior
 
 ! mentiono  website that its not limited by size -, no rag << huge file limit
     -> it does simple things but does them offline

@@ -310,6 +310,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
         output_path = user_input['output_path']
         prev_path = user_input['prev_path']
         is_previous_dataset = False
+        is_fresh = False
         if detect_prompt_injection(input_task):
             print('User Injection detected')
             return 'System Failure.'
@@ -320,6 +321,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             input_path = escape_filepath(input_path)
             output_path = escape_filepath(output_path)
             prev_path = escape_filepath(prev_path)
+            is_fresh = True
         else:
             print('not so fresh')
             message_history = update_messages(message_history, 'system', "Write Python code to do what the user is asking you to do to their uploaded data while considering their previous prompts. Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)        
@@ -363,7 +365,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             #code = force_plot_show(code)
             code, isPlot = force_save_fig(code, work_dir)
             code = force_coerce(code)
-            eval_attempts, message_history, isRan = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
+            eval_attempts, message_history, isRan, error_desc = evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
             print("RUN MODEL EVAL:", eval_attempts)
             print("DiditRun?", isRan)
             #if not check_output_exists(output_path):
@@ -385,7 +387,11 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
                 eval_attempts += 1
                 print("eval attempts:", eval_attempts)
                 if not is_input_equals_output:
-                    message_history = reset_prompt_history(markdown_df, input_task)
+                    if is_fresh:
+                        message_history = reset_prompt_history(markdown_df, input_task)
+                    else:
+                        print('adding error to msg_hist:', error_desc)
+                        message_history = update_messages(message_history, 'system', error_desc)
                 else:
                     message_history = update_messages(message_history, 'system', 'There were no changes made to the original file. The analysis you performed is invisible. Output your calculations to csv as previously instructed.')
             print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
@@ -932,7 +938,7 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         exec(code, None, globals())
         print('Code execution complete.')
         isRan = True
-        return eval_attempts, message_history, isRan
+        return eval_attempts, message_history, isRan, None
     except Exception as e:
         print("CODE FAILURE")
         eval_attempts += 1
@@ -947,7 +953,7 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         print("ERROR MESSAGE:")
         print(error_message)
         message_history = update_messages(message_history, "user", error_message)
-        return eval_attempts, message_history, isRan
+        return eval_attempts, message_history, isRan, str(sys.exc_info())
        
 
 def chunck_data(data):
