@@ -1345,7 +1345,9 @@ Select a dataset to begin.
         is_full, num_runs = self.parse_usercode(user_code_bytes)
         print("ISFUKKL", is_full)
         if is_full:
-            same_result = cipher.encrypt(user_code_bytes.encode())
+            result = "validated~-1"
+            print("isfull result:", result)
+            same_result = cipher.encrypt(result.encode())
             self.write_auth_token(same_result)
             return True
         else:
