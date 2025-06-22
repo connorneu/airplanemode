@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout,
                                QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, 
-                                QSizePolicy, QMessageBox, QTextEdit)
+                                QSizePolicy, QMessageBox, QTextEdit, QDialog)
 from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop, QEvent
 from PySide6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
 from PySide6.QtCore import QThread, Signal
@@ -264,21 +264,22 @@ Select a dataset to begin.
                 self.close()
                 QApplication.instance().quit()
 
-        trial_banner = QWidget()
-        trial_banner.setStyleSheet("""
+        self.trial_banner = QWidget()
+        self.trial_banner.setStyleSheet("""
             background-color: #cc3333;
             border-bottom: 2px solid #991f1f;
         """)
-        trial_banner.setFixedHeight(40)
+        self.trial_banner.setFixedHeight(40)
 
         banner_layout = QHBoxLayout()
         banner_layout.setContentsMargins(10, 0, 10, 0)
 
-        banner_label = QLabel("Free trial – " + str(num_runs) + " file uploads remaining")
-        banner_label.setStyleSheet("color: white; font: bold 14px 'Ubuntu';")
-        banner_label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
+        self.banner_label = QLabel("Free trial – " + str(num_runs) + " file uploads remaining")
+        self.banner_label.setStyleSheet("color: white; font: bold 14px 'Ubuntu';")
+        self.banner_label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
 
         unlock_button = QPushButton("Unlock Full Version")
+        unlock_button.clicked.connect(self.show_unlock_popup)
         unlock_button.setCursor(Qt.CursorShape.PointingHandCursor)
         unlock_button.setStyleSheet("""
             QPushButton {
@@ -300,11 +301,11 @@ Select a dataset to begin.
         """)
         unlock_button.setFixedHeight(28)
 
-        banner_layout.addWidget(banner_label)
+        banner_layout.addWidget(self.banner_label)
         banner_layout.addStretch()
         banner_layout.addWidget(unlock_button)
 
-        trial_banner.setLayout(banner_layout)
+        self.trial_banner.setLayout(banner_layout)
 
         
 
@@ -316,7 +317,7 @@ Select a dataset to begin.
         self.main_layout = QVBoxLayout()
         # Add the banner to the top of the layout
         if not is_full:
-            self.main_layout.addWidget(trial_banner)
+            self.main_layout.addWidget(self.trial_banner)
         self.main_layout.addWidget(self.scroll_area)
         self.main_layout.addWidget(self.file_drop_area)
         self.main_layout.addLayout(bottom_layout)
@@ -427,6 +428,133 @@ Select a dataset to begin.
         #    #base_dir = os.path.dirname(os.path.abspath(__file__))
         #    self.work_dir = os.path.join(os.getcwd(), 'work')
         print('workdir:', self.work_dir)
+
+
+    def show_unlock_popup(self):
+        popup = QDialog(self)
+        popup.setWindowTitle("Unlock Full Version")
+        popup.setStyleSheet("background-color: #1a1a1a; color: #ccc; font: 14px 'Ubuntu'; border-radius: 12px;")
+
+        layout = QVBoxLayout()
+
+        label = QLabel("Enter Full Version Key:")
+        label.setStyleSheet("color: #ccc; font-weight: bold;")
+        layout.addWidget(label)
+
+        key_input = QLineEdit()
+        key_input.setStyleSheet("""
+            QLineEdit {
+                background-color: #2d2d2d;
+                color: #00ffcc;
+                padding: 8px;
+                border: 1px solid #444;
+                border-radius: 6px;
+            }
+        """)
+        layout.addWidget(key_input)
+
+        submit_button = QPushButton("Submit")
+        submit_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        submit_button.setStyleSheet("""
+            QPushButton {
+                background-color: #ffcc66;
+                color: #1a1a1a;
+                font: bold 14px 'Ubuntu Mono', monospace;
+                border: 2px solid #ffcc66;
+                border-radius: 6px;
+                padding: 6px 12px;
+                max-width: 140px;
+            }
+            QPushButton:hover {
+                background-color: #ffe599;
+                border: 2px solid #ffff99;
+            }
+            QPushButton:pressed {
+                background-color: #cc9900;
+                border-color: #cc9900;
+                color: black;
+            }
+        """)
+        button_row = QHBoxLayout()
+        button_row.addStretch()
+        button_row.addWidget(submit_button)
+        button_row.addStretch()
+        layout.addLayout(button_row)
+
+        info_label = QLabel('If you don\'t have a key, visit <a href="http://AirplaneMode.ai" style="color:#ffcc66;">AirplaneMode.ai</a> to purchase one.')
+        info_label.setOpenExternalLinks(True)
+        info_label.setStyleSheet("color: #888; font-size: 12px; margin-top: 12px;")
+        layout.addWidget(info_label)
+
+        def handle_submit():
+            key = key_input.text().strip()
+            print("Submitted key:", key)
+            is_validated = False
+            try:
+                is_validated = self.validate_upgrade_token(key)
+            except:
+                print('validation failed')
+            if is_validated:
+                self.successful_upgrade()
+            else:
+                self.unsuccessful_upgrade()
+            popup.accept()
+
+        submit_button.clicked.connect(handle_submit)
+
+        popup.setLayout(layout)
+        popup.setFixedSize(400, 230)
+        popup.exec()
+
+
+    def unsuccessful_upgrade(self):
+        msg = QMessageBox()
+        msg.setWindowTitle("Success")
+        msg.setText('❌ Invalid unlock token. Please visit <a href="http://AirplaneMode.ai" style="color:#ffcc66;">AirplaneMode.ai</a> to purchase one.')
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: #1a1a1a;
+                color: #00ffcc;
+                font: bold 14px 'Ubuntu';
+            }
+            QPushButton {
+                background-color: #2d2d2d;
+                color: #ffcc66;
+                padding: 6px 12px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background-color: #333;
+            }
+        """)
+        msg.exec()
+
+
+    def successful_upgrade(self):
+        self.main_layout.removeWidget(self.trial_banner)
+        self.trial_banner.setParent(None)
+        msg = QMessageBox()
+        msg.setWindowTitle("Success")
+        msg.setText("🎉 Congratulations! Welcome to the full version of Airplane Mode AI.")
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: #1a1a1a;
+                color: #00ffcc;
+                font: bold 14px 'Ubuntu';
+            }
+            QPushButton {
+                background-color: #2d2d2d;
+                color: #ffcc66;
+                padding: 6px 12px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background-color: #333;
+            }
+        """)
+        msg.exec()
 
 
     def get_base_dir(self):
@@ -1328,7 +1456,16 @@ Select a dataset to begin.
         else:
             print("numruns:", num_runs)
             return False, int(num_runs)
-        
+
+
+    def validate_upgrade_token(self, usercode):
+        is_valid = self.parse_usercode(usercode)
+        if is_valid:
+            self.write_auth_token(usercode.encode())
+            return True
+        else:
+            return False
+
     
     def update_user_auth(self, num_runs):
         encoded_password = BIG_SECRET_PASSWORD.encode()
@@ -1355,11 +1492,19 @@ Select a dataset to begin.
             print("remaining nuimbruns", num_runs)
             num_runs -= 1
             print('nowrun:', num_runs)
+            self.update_banner(num_runs)
             if num_runs < 0:
                 return False
             else:
                 self.update_user_auth(num_runs)
                 return True
+    
+
+    def update_banner(self, num_runs):
+        if num_runs < 0:
+            num_runs = 1
+        self.banner_label.setText("Free trial – " + str(num_runs) + " file uploads remaining")
+        self.banner_label.repaint() 
 
 
     def generate_computer_fingerprint(self):
