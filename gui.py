@@ -241,29 +241,28 @@ Select a dataset to begin.
 
 
         # Trial banner
-        #try:
-        is_full, num_runs = self.validate_user()
-        if False:
-            #except:
-                msg = QMessageBox(self)
-                msg.setIcon(QMessageBox.Critical)
-                msg.setWindowTitle("Error")
-                msg.setText("Could not authenticate user. Application files have been corrupted. Please visit AirplaneMode.ai for help to reinstall.")
-                msg.setStandardButtons(QMessageBox.Ok)
-                msg.setStyleSheet("""
-                    QMessageBox {
-                        font-size: 16px;
-                        font-family: 'Ubuntu';
-                    }
-                    QPushButton {
-                        font-size: 14px;
-                    }
-                """)
+        try:
+            is_full, num_runs = self.validate_user()
+        except:
+            msg = QMessageBox(self)
+            msg.setIcon(QMessageBox.Critical)
+            msg.setWindowTitle("Error")
+            msg.setText("Could not authenticate user. Application files have been corrupted. Please visit AirplaneMode.ai for help to reinstall.")
+            msg.setStandardButtons(QMessageBox.Ok)
+            msg.setStyleSheet("""
+                QMessageBox {
+                    font-size: 16px;
+                    font-family: 'Ubuntu';
+                }
+                QPushButton {
+                    font-size: 14px;
+                }
+            """)
 
-                if msg.exec() == QMessageBox.Ok:
-                    sys.exit(1)
-                    self.close()
-                    QApplication.instance().quit()
+            if msg.exec() == QMessageBox.Ok:
+                sys.exit(1)
+                self.close()
+                QApplication.instance().quit()
 
         trial_banner = QWidget()
         trial_banner.setStyleSheet("""
@@ -843,10 +842,31 @@ Select a dataset to begin.
                 self.markdown_df = self.data1_trunc.to_markdown()
                 self.original_markdown_df = str(self.markdown_df)
                 self.tiny_df = self.tiny_markdown_df(self.data1)
-                self.update_temp_runs()
-                print("Tiny Markdown")
-                print(self.tiny_df) 
-                self.run_suggestion_with_loader()
+                if not self.update_temp_runs():
+                    msg = QMessageBox(self)
+                    msg.setIcon(QMessageBox.Critical)
+                    msg.setWindowTitle("Error")
+                    msg.setText("You have exceeded the 10 Free trial uploads. To upgrade your app to the full and unlimited version, please visit AirplaneMode.ai.")
+                    msg.setStandardButtons(QMessageBox.Ok)
+                    msg.setStyleSheet("""
+                        QMessageBox {
+                            font-size: 16px;
+                            font-family: 'Ubuntu';
+                        }
+                        QPushButton {
+                            font-size: 14px;
+                        }
+                    """)
+
+                    if msg.exec() == QMessageBox.Ok:
+                        pass
+                    #    sys.exit(1)
+                    #    self.close()
+                    #    QApplication.instance().quit()
+                else:
+                    print("Tiny Markdown")
+                    print(self.tiny_df) 
+                    self.run_suggestion_with_loader()
             except Exception as e:
                 traceback.print_exc()
                 # Display an error message if the file could not be read
@@ -1333,7 +1353,7 @@ Select a dataset to begin.
             print("remaining nuimbruns", num_runs)
             num_runs -= 1
             print('nowrun:', num_runs)
-            if num_runs <= 0:
+            if num_runs < 0:
                 return False
             else:
                 self.update_user_auth(num_runs)
