@@ -18,8 +18,12 @@ _>makje dots darkpruple
 ! mentiono  website that its not limited by size -, no rag << huge file limit
     -> it does simple things but does them offline
 
+! mention no gpu required
+
 ? on error -> feed stacktrace to llm and say phrase this so user understands what happened
-? gabby chat?
+? gabby chat? (textual data)
+? when asking to identify highest, max, it returns data in transposed form without colum headers (hard to read)
+? if dataset has small number of columns, i think the cotext is very high -> limit number of rows
 
 ! it keeps saying Summarized in 3 words
 
@@ -27,7 +31,7 @@ It shoudl never hang on loading wheel. Add error handling. *-> i think it's fixe
 
 add cryptographics
 
-validate spreadsheet on upload *fixed
+validate spreadsheet on upload *fixed-> but then removed (doesnt really do anything, if it's a sentence it just gets split, filetype should hadnle this)
 
 if result is identical to input run again *fixed
 

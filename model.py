@@ -33,7 +33,6 @@ import os
 import sys
 
 
-
 #if getattr(sys, 'frozen', False):
 #    base_dir = os.path.dirname(sys.executable)
 #    os.environ["LD_LIBRARY_PATH"] = base_dir
@@ -1135,15 +1134,4 @@ def remove_nasty_markdown(suggestions):
             c += line + '\n'
     return c
 
-
-def making_tokens():
-    from cryptography.fernet import Fernet
-
-    key = Fernet.generate_key()  # Save this somewhere safe, hardcoded or derived
-    cipher = Fernet(key)
-
-    # Encrypt
-    token = cipher.encrypt(b"runs=5")
-
-    # Decrypt
-    data = cipher.decrypt(token)
+   

@@ -27,6 +27,12 @@ import multiprocessing
 #import threading
 #import random
 import shutil
+from cryptography.fernet import Fernet
+import hashlib
+import platform
+import uuid
+from pathlib import Path
+
 
 def resource_path(relative_path):
     """ Get absolute path to resource (compatible with PyInstaller) """
@@ -38,7 +44,7 @@ def resource_path(relative_path):
 
 SCREENWIDTH = 0.5
 SCREENHEIGHT = 1
-
+BIG_SECRET_PASSWORD = "8JHd7V6I1SxhiS3hv11zXrqjn_-wyI_AclWlCQRVMM8="
 
 class SubmitTextEdit(QTextEdit):
     def __init__(self, submit_callback, *args, **kwargs):
@@ -230,9 +236,88 @@ Select a dataset to begin.
         bottom_layout = QHBoxLayout()
         bottom_layout.addWidget(self.input_box)
         bottom_layout.addLayout(button_stack)
+
+
+
+
+        # Trial banner
+        #try:
+        is_full, num_runs = self.validate_user()
+        if False:
+            #except:
+                msg = QMessageBox(self)
+                msg.setIcon(QMessageBox.Critical)
+                msg.setWindowTitle("Error")
+                msg.setText("Could not authenticate user. Application files have been corrupted. Please visit AirplaneMode.ai for help to reinstall.")
+                msg.setStandardButtons(QMessageBox.Ok)
+                msg.setStyleSheet("""
+                    QMessageBox {
+                        font-size: 16px;
+                        font-family: 'Ubuntu';
+                    }
+                    QPushButton {
+                        font-size: 14px;
+                    }
+                """)
+
+                if msg.exec() == QMessageBox.Ok:
+                    sys.exit(1)
+                    self.close()
+                    QApplication.instance().quit()
+
+        trial_banner = QWidget()
+        trial_banner.setStyleSheet("""
+            background-color: #cc3333;
+            border-bottom: 2px solid #991f1f;
+        """)
+        trial_banner.setFixedHeight(40)
+
+        banner_layout = QHBoxLayout()
+        banner_layout.setContentsMargins(10, 0, 10, 0)
+
+        banner_label = QLabel("Free trial – " + str(num_runs) + " file uploads remaining")
+        banner_label.setStyleSheet("color: white; font: bold 14px 'Ubuntu';")
+        banner_label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
+
+        unlock_button = QPushButton("Unlock Full Version")
+        unlock_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        unlock_button.setStyleSheet("""
+            QPushButton {
+                background-color: #ffe066;
+                color: #1a1a1a;
+                font: bold 13px 'Ubuntu';
+                border: 1px solid #ffaa00;
+                border-radius: 6px;
+                padding: 4px 12px;
+            }
+            QPushButton:hover {
+                background-color: #ffd633;
+                border: 1px solid #ffaa00;
+            }
+            QPushButton:pressed {
+                background-color: #cc9900;
+                color: black;
+            }
+        """)
+        unlock_button.setFixedHeight(28)
+
+        banner_layout.addWidget(banner_label)
+        banner_layout.addStretch()
+        banner_layout.addWidget(unlock_button)
+
+        trial_banner.setLayout(banner_layout)
+
+        
+
+
+
+
         
         # Main layout that combines chat display, file drop area, and input area
         self.main_layout = QVBoxLayout()
+        # Add the banner to the top of the layout
+        if not is_full:
+            self.main_layout.addWidget(trial_banner)
         self.main_layout.addWidget(self.scroll_area)
         self.main_layout.addWidget(self.file_drop_area)
         self.main_layout.addLayout(bottom_layout)
@@ -307,7 +392,8 @@ Select a dataset to begin.
         self.original_markdown_df = None
         self.old_message_history = None
         self.prev_df_markdown = None
-        self.prev_filepath = None        
+        self.prev_filepath = None      
+        self.token_dir = None  
 
         # create directory for working files
         if getattr(sys, 'frozen', False):
@@ -343,6 +429,15 @@ Select a dataset to begin.
         #    self.work_dir = os.path.join(os.getcwd(), 'work')
         print('workdir:', self.work_dir)
 
+
+    def get_base_dir(self):
+        if getattr(sys, 'frozen', False):
+        # Running as a PyInstaller bundle
+            base_dir = os.path.dirname(sys.executable)            
+        else:
+        # Running as a normal Python script
+            base_dir = os.getcwd()
+        return base_dir
 
 
     def enforce_input_limit(self):
@@ -748,6 +843,7 @@ Select a dataset to begin.
                 self.markdown_df = self.data1_trunc.to_markdown()
                 self.original_markdown_df = str(self.markdown_df)
                 self.tiny_df = self.tiny_markdown_df(self.data1)
+                self.update_temp_runs()
                 print("Tiny Markdown")
                 print(self.tiny_df) 
                 self.run_suggestion_with_loader()
@@ -1156,6 +1252,107 @@ Select a dataset to begin.
             traceback.print_exc()
 
 
+    def authenticate_app(self):
+        encoded_password = BIG_SECRET_PASSWORD.encode()
+        cipher = Fernet(encoded_password)
+        self.token_dir = os.path.join(self.get_base_dir(), 'user')
+        with open(os.path.join(self.token_dir, 'nse.txt'), 'r') as f:
+            n = f.read()
+            print("n:", n)
+        name = cipher.decrypt(n)
+        print('nameLL', name)
+        with open(os.path.join(self.token_dir, 'fse.txt'), 'r') as f:
+            p = f.read()
+            print('p:', p.read())
+        fingerprint = cipher.decrypt(p)
+        print("finger", fingerprint)
+
+
+    def read_auth_token(self):
+        self.token_dir = os.path.join(self.get_base_dir(), 'user')
+        auth_code = os.path.join(self.token_dir, 'auth.txt')
+        auth_code_path = Path(auth_code)
+        with open(auth_code_path, 'r') as f:
+            user_code = f.read().strip()
+        user_code_bytes = user_code.encode()
+        return user_code_bytes
+
+
+    def write_auth_token(self, new_auth_token):
+        self.token_dir = os.path.join(self.get_base_dir(), 'user')
+        auth_code = os.path.join(self.token_dir, 'auth.txt')
+        auth_code_path = Path(auth_code)
+        print('new auth token', new_auth_token)
+        with open(auth_code_path, 'w+') as f:
+            f.write(new_auth_token.decode())        
+
+
+    def validate_user(self):  
+        try:      
+            user_code_bytes = self.read_auth_token()
+            is_full, num_runs = self.parse_usercode(user_code_bytes)
+            return is_full, num_runs
+        except:
+            RuntimeError("Could not authenticate user. Application files have been corrupted. Please re-install app or visit AirplaneMode.ai for help.")    
+
+
+    def parse_usercode(self, usercode):
+        encoded_password = BIG_SECRET_PASSWORD.encode()
+        cipher = Fernet(encoded_password)
+        decoded_usercode = cipher.decrypt(usercode)
+        decoded_usercode = decoded_usercode.decode()
+        print('dsoo', decoded_usercode)
+        is_full, num_runs = decoded_usercode.split('~')
+        if 'validated' in is_full:
+            return True, -1
+        else:
+            print("numruns:", num_runs)
+            return False, int(num_runs)
+        
+    
+    def update_user_auth(self, num_runs):
+        encoded_password = BIG_SECRET_PASSWORD.encode()
+        cipher = Fernet(encoded_password)
+        s = 'temp~' + str(num_runs)
+        result = cipher.encrypt(s.encode())
+        self.write_auth_token(result)
+   
+
+    def update_temp_runs(self):
+        encoded_password = BIG_SECRET_PASSWORD.encode()
+        cipher = Fernet(encoded_password)
+        user_code_bytes = self.read_auth_token()
+        is_full, num_runs = self.parse_usercode(user_code_bytes)
+        print("ISFUKKL", is_full)
+        if is_full:
+            same_result = cipher.encrypt(user_code_bytes.encode())
+            self.write_auth_token(same_result)
+            return True
+        else:
+            num_runs = int(num_runs)
+            print("remaining nuimbruns", num_runs)
+            num_runs -= 1
+            print('nowrun:', num_runs)
+            if num_runs <= 0:
+                return False
+            else:
+                self.update_user_auth(num_runs)
+                return True
+
+
+    def generate_computer_fingerprint(self):
+        components = [
+            platform.node(),             # Hostname
+            platform.system(),           # OS name
+            platform.machine(),          # Machine type
+            platform.processor(),        # CPU type
+            str(uuid.getnode()),         # MAC address
+        ]
+        combined = '|'.join(components)
+        fingerprint = hashlib.sha256(combined.encode()).hexdigest()
+        return fingerprint
+    
+
 def check_machine_competence():
     if multiprocessing.cpu_count() < 16:
         return False
@@ -1175,8 +1372,12 @@ def resource_path(relative_path):
 
 
 
+
+
+
 if __name__ == "__main__": 
     app = QApplication(sys.argv)
     chat_interface = ChatInterface()
     chat_interface.show()
     sys.exit(app.exec())
+
