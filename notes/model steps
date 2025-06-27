@@ -1,3 +1,11 @@
+TODO:
+serve static files (0.1)
+fix website so trial and full trigger different events (0.25)
+fix boring spot in website - add details about large data and own hardware (size too) (0.25)
+deploy (1)
+create builds for other os's (1)
+add stripe (0.5)
+
 consecutive plots (after consecutive files)
     - student sleep patterns
     - create a bar chart to compare the sleep duration of students by gender
@@ -11,6 +19,9 @@ create a graph with both study_hours_per_day and extracurricular_hours_per_day
 create a grah with study hours on x axis and extracurricular hours on y axis
 _>makje dots darkpruple
 
+! FEEDBACK-> setup
+
+! LISENCE
 
 
 ! run many consecutive plots and handle odd behavior
@@ -20,7 +31,7 @@ _>makje dots darkpruple
 
 ! mention no gpu required
 
-? on error -> feed stacktrace to llm and say phrase this so user understands what happened
+? on error -> feed stacktrace to llm and say phrase this so user understands what happened * did this for consecutive prompts
 ? gabby chat? (textual data)
 ? when asking to identify highest, max, it returns data in transposed form without colum headers (hard to read)
 ? if dataset has small number of columns, i think the cotext is very high -> limit number of rows

@@ -7,7 +7,7 @@ a = Analysis(
     ['gui.py'],
     pathex=[],
     binaries=llama_binaries,
-    datas=[('models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf', 'models'),('images/load.gif', 'images'),],
+    datas=[('models/model.gguf', 'models'),('images/load.gif', 'images'),],
     hiddenimports=['tabulate'],
     hookspath=[],
     hooksconfig={},

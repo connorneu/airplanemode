@@ -264,6 +264,28 @@ Select a dataset to begin.
                 self.close()
                 QApplication.instance().quit()
 
+        is_valid_fingerprint = self.validate_fg()
+        if not is_valid_fingerprint:
+            msg = QMessageBox(self)
+            msg.setIcon(QMessageBox.Critical)
+            msg.setWindowTitle("Error")
+            msg.setText("Could not authenticate user. Application files have been corrupted. Please visit AirplaneMode.ai for help to reinstall.")
+            msg.setStandardButtons(QMessageBox.Ok)
+            msg.setStyleSheet("""
+                QMessageBox {
+                    font-size: 16px;
+                    font-family: 'Ubuntu';
+                }
+                QPushButton {
+                    font-size: 14px;
+                }
+            """)
+
+            if msg.exec() == QMessageBox.Ok:
+                sys.exit(1)
+                self.close()
+                QApplication.instance().quit()
+
         self.trial_banner = QWidget()
         self.trial_banner.setStyleSheet("""
             background-color: #cc3333;
@@ -1424,7 +1446,7 @@ Select a dataset to begin.
             user_code = f.read().strip()
         user_code_bytes = user_code.encode()
         return user_code_bytes
-
+    
 
     def write_auth_token(self, new_auth_token):
         self.token_dir = os.path.join(self.get_base_dir(), 'user')
@@ -1507,6 +1529,54 @@ Select a dataset to begin.
         self.banner_label.repaint() 
 
 
+    def read_fp_token(self, token_num):
+        self.token_dir = os.path.join(self.get_base_dir(), 'user')
+        fp = os.path.join(self.token_dir, 'auth' + str(token_num) + '.txt')
+        auth_code_path = Path(fp)
+        with open(auth_code_path, 'r') as f:
+            fp = f.read().strip()
+        fp_bytes = fp.encode()
+        return fp_bytes
+
+
+    def write_fp_token(self, token, fp_num):
+        self.token_dir = os.path.join(self.get_base_dir(), 'user')
+        fp_code = os.path.join(self.token_dir, 'auth' + str(fp_num) + '.txt')
+        print('code_p', fp_code)
+        fp_code_path = Path(fp_code)
+        print('code_path', fp_code_path)
+        with open(fp_code_path, 'w+') as f:
+            f.write(token.decode())   
+
+
+    def validate_fg(self):
+        encoded_password = BIG_SECRET_PASSWORD.encode()
+        cipher = Fernet(encoded_password)
+        fp_bytes1 = self.read_fp_token(1)
+        fp1_decrypt = cipher.decrypt(fp_bytes1).decode()
+        print('fp1:', fp1_decrypt)
+        fp = self.generate_computer_fingerprint()
+        print('fingerprint()', fp)
+        if fp1_decrypt == 'new':
+            print('new fp')
+            fp_enc = cipher.encrypt(fp.encode())
+            print('fp_enc:', fp_enc)
+            self.write_fp_token(fp_enc, 1)
+            fp2_enc = cipher.encrypt(fp.encode())
+            print('fp_enc2:', fp2_enc)
+            self.write_fp_token(fp2_enc, 2)
+            return True
+        else:
+            fp_bytes2 = self.read_fp_token(2)
+            fp2_decrypt = cipher.decrypt(fp_bytes2).decode()
+            print('fp2:', fp2_decrypt)
+            if fp1_decrypt == fp2_decrypt:
+                return True
+            else:
+                return False
+            
+
+
     def generate_computer_fingerprint(self):
         components = [
             platform.node(),             # Hostname
@@ -1516,8 +1586,8 @@ Select a dataset to begin.
             str(uuid.getnode()),         # MAC address
         ]
         combined = '|'.join(components)
-        fingerprint = hashlib.sha256(combined.encode()).hexdigest()
-        return fingerprint
+        #fingerprint = hashlib.sha256(combined.encode()).hexdigest()
+        return combined
     
 
 def check_machine_competence():
