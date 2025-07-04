@@ -1,47 +1,15 @@
 import os
 import sys
-import pandas as pd #changed from 1.5.2
-#import ollama
+import pandas as pd
 import traceback
 import ast
 import re
-#from ollama import Client
-#from langchain_core.vectorstores import InMemoryVectorStore
-#from langchain_ollama import OllamaEmbeddings
-#from langchain_community.vectorstores import FAISS
-#from langchain_community.vectorstores import Chroma
-#from langchain_community import embeddings
-#from langchain.text_splitter import CharacterTextSplitter
-#from langchain_text_splitters import RecursiveCharacterTextSplitter
-#from langchain.retrievers.multi_query import MultiQueryRetriever
-#from langchain.chains import create_retrieval_chain
-#from langchain.chains.combine_documents import create_stuff_documents_chain
-#from langchain_core.prompts import ChatPromptTemplate
-#from langchain_community.document_loaders import DataFrameLoader
-#from langchain_community.llms import Ollama
-#from langchain_ollama import OllamaEmbeddings
-#from langchain_ollama import OllamaLLM
-#from langchain_core.prompts import MessagesPlaceholder
-#from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-#from langchain.chains import create_history_aware_retriever
-#from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
-#from langchain_core.prompts import PromptTemplate
 import time
 import copy
 import ctypes
 import os
 import sys
 
-
-#if getattr(sys, 'frozen', False):
-#    base_dir = os.path.dirname(sys.executable)
-#    os.environ["LD_LIBRARY_PATH"] = base_dir
-#    try:
-#        # Required to reload the dynamic linker with new path
-#        import ctypes
-#        ctypes.CDLL(None)
-#    except Exception as e:
-#        print("LD_LIBRARY_PATH failed:", e)
 
 if getattr(sys, 'frozen', False):
     # Running from PyInstaller bundle
@@ -100,64 +68,6 @@ def create_partial_file(d, p, n):
         for line in head:
             text_file.write(line.decode())  
 
-#def build_client():
-#    return Client()
-
-
-def run_model_with_retreiver(user_input, llm, retriever, message_history, myui):
-    global ui
-    global llm_g
-    global retriever_g
-    #global message_history_g
-    ui = myui
-    #llm_g = llm
-    retriever_g = retriever
-    #message_history_g = message_history
-
-
-    input_path = user_input['import_file']
-    input_task = user_input['user_input']
-    output_path = user_input['output_path']
-    
-    system_prompt = (
-        "Write Python code to analyze the users data exactly as they describe using the provided context. "
-        "All the data for the code is in a file called input_file.csv. "
-        "Read input_file.csv into a DataFrame as the data for the code. "
-        "Create Python code that does what the user asks. "
-        "Write the result of the Python code to a DataFrame and export it as a csv called doData_Output.csv. "
-        "Print one statement which explains the code you've generated. "
-        "\n\n"
-        "{context}"
-    )
-    
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", system_prompt),
-            ("human", "{input}"),
-            
-        ]
-    )
-    question_answer_chain = create_stuff_documents_chain(llm, prompt)
-    rag_chain = create_retrieval_chain(retriever, question_answer_chain)
-    results = rag_chain.invoke({"input": input_task}) # , {"history": message_history}
-    code = results['answer']
-    print("RUN Model Result")
-    print(results)
-    print("RAW Code")
-    print(code)
-    message_history.append([HumanMessage(content=input_task), SystemMessage(content=code)])
-    #code = parse_code(code)
-    code = extract_python_only(code)
-    print('code after cleanse')
-    print(code)
-    code = update_paths(code, input_path, output_path)
-    code = find_print_line_commas(code)
-    code = replace_prints(code)
-    print('UPDATEDCODE')
-    print(code)
-    evaluate_code(code)
-    return message_history, code
-
 
 def reset_prompt_history(markdown_df, input_task):
     print('reseting message history')
@@ -168,18 +78,6 @@ def reset_prompt_history(markdown_df, input_task):
     }]
     message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
     message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data \"\"\"{}\"\"\"", markdown_df)
-    return message_history
-
-
-def update_prompt_with_history(message_history):
-    #prompt_messages = [
-    #    *message_history,
-    #    SystemMessagePromptTemplate.from_template("This is the DataFrame the user is analyzing: {dataset}"),
-    #    HumanMessagePromptTemplate.from_template("{input_task}"),
-    #]
-    message_history.append(SystemMessagePromptTemplate.from_template("This is the DataFrame the user is analyzing: {dataset}"))
-    message_history.append(HumanMessagePromptTemplate.from_template("{input_task}"))
-    #return ChatPromptTemplate.from_messages(prompt_messages)
     return message_history
 
 
@@ -202,20 +100,6 @@ def calculate_history_length(history, markdown_df, input_task):
     print("Prompt Length:", len(prompt_as_string), "(" + str(len(prompt_as_string)/1.5) + " tokens)")
     print(prompt_as_string)
 
-def change_prompt_to_affirmative(prompt, llm):
-    print("inouttas")
-    print(prompt)
-    prompt_template = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template("""Rephrase the question so that it is a query.
-    Question: {prompt}""")])
-    print("REALTALK")
-    s = prompt_template.format(prompt=prompt)
-    print(s)
-    chain = prompt_template | llm
-    response = chain.invoke({"prompt": prompt})
-    print("Changed Prompt:")
-    print(response)
-    return response
-
 
 def normalize_text(text):
     """Removes extra spaces, lowercases text, and standardizes characters for better matching."""
@@ -223,6 +107,7 @@ def normalize_text(text):
     text = re.sub(r"[^a-z0-9\s]", "", text)  # Remove punctuation (except spaces)
     text = re.sub(r"\s+", " ", text).strip()  # Normalize whitespace
     return text
+
 
 def detect_prompt_injection(user_input):
     """Detects prompt injection attempts by matching known patterns and variations."""
@@ -333,7 +218,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
         print('Prev path escaped:', prev_path)
         while not solved and eval_attempts < 4:
             is_input_equals_output = False
-            print('MEssages')
+            print('Messages')
             print(message_history)
             timetotal = time.time()
             print("isSolved:", solved)
@@ -399,8 +284,6 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             explanation = 'Unable to process your request. Please rephrase your question and try again.'        
         else:
             print('run mode complete.')
-            #xplanation = 'Your changes have been applied to your data.'
-            #if gui.check_machine_competence():
             explanation = generate_description(code, llm)
         return message_history, code, markdown_df, explanation
     except:
@@ -426,10 +309,6 @@ def security_check(code):
     return False
 
 
-def chatter(llm, chatter_message_history, user_input):
-    timetotal = time.time()
-
-
 def is_chatter(user_input, llm):
     timetotal = time.time()
     prompt = "Is the user asking about a specific dataset or are they asking general questions? Respond with only yes or no and nothing else. User Question: \"\"\"{}\"\"\""
@@ -448,47 +327,6 @@ def is_chatter(user_input, llm):
     return yesno
 
 
-
-def simple_suggestions(llm, col_headers):
-    timetotal = time.time()
-    print("COLHEADES")
-    print(col_headers)
-    suggestion_prompt = (
-'Write 3 suggestions for analysis that could be done with Pythons Pandas library.\n'
-'Use the column header names provided to estimate the data types so that the suggestions make sense with the data.\n'
-'\n'
-'For example:\n'
-'Calculate the average value of COLUMN2 by grouping together the values in COLUMN4\n'
-'Select all the rows where COLUMN1 is between x and y and COLUMN7 contains z\n'
-'Reformat COLUMN6 to be in format YYYY/MM/DD\n'
-'Replace all the x in COLUMN3 with y\n'
-'What is the most common occurence of COLUMN5?\n'
-'Remove any rows where COLUMN7 contains xyz cells\n'
-'Select all rows where COLUMN7 contains xyz cells or column4 contains abc\n'
-'\n'
-'These are the column headers to use when generating the suggestions:\n'
-'"""\n'
-f'{col_headers}\n'
-'"""\n'
-'Format your response as a python list with each suggestions as a string element within that list.'
-'This is extremely important. Make the output exactly as below:'
-'[\'SUGGESTION1\', \'SUGGESTION2\', \'SUGGESTION3\']'
-'Do not output anything but the Python list. It is very important that you minimize the length of your output as much as possible.'
-    )
-    suggestion_messages = [{"role": "system", "content": suggestion_prompt}]
-    suggestions = llm.create_chat_completion(messages=suggestion_messages, temperature=1)
-    print("---Time to generate suggestions %s seconds ---" % (time.time() - timetotal))
-    print(suggestions)
-    clean_suggestion = suggestions['choices'][0]['message']['content']
-    print("CKLEAN")
-    print(clean_suggestion)
-    python_suggestion_list = clean_suggestion.replace('`', '')
-    python_suggestion_list = python_suggestion_list.replace('python', '')
-    print("KAWAGUB")
-    print(python_suggestion_list)
-    return python_suggestion_list
-
-
 def force_coerce(code):
     clean_code = ''
     for line in code.split('\n'):
@@ -499,6 +337,7 @@ def force_coerce(code):
                 print('coerced:', line)
         clean_code += line + '\n'
     return clean_code
+
 
 def force_plot_show(code):
     if 'import matplotlib.pyplot as plt' in code:
@@ -579,21 +418,6 @@ df.to_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/doData_Output.csv', i
     return response_description
 
 
-def no_file_generated(llm, message_history, markdown_df, code, input_task, output_path):
-    prompt = SystemMessagePromptTemplate.from_template("""
-    The code that you wrote must output the result as a DataFrame here: {output_path}
-                                                       \n
-    Please change the code so that the result that it generates is saved as a csv.
-                                                           """)
-    message_history.append(prompt)
-    chain = message_history | llm
-    response = chain.invoke({"dataset": markdown_df, "code": code, "input_task": input_task, "output_path": output_path})
-    print("NO File Generated Response")
-    print(response)
-    code = extract_python_only(response)
-    return code
-
-
 def remove_elem(code, elem, isreplace=False):
     clean = ''
     for line in code.split('\n'):
@@ -605,59 +429,6 @@ def remove_elem(code, elem, isreplace=False):
     return clean
 
 
-def analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path):
-    timehowis = time.time()
-    anal_prompt = SystemMessagePromptTemplate.from_template("""
-                    Here is some Python code:
-                    {code}
-
-                    And here is what the user wants the Python code to do:
-                    {input_task}
-
-                    Does the code do everything that the user requires?
-                    Please note that I'm not asking about robustness.
-                    There's no need to create any form of validation.
-                    Simply review if what the user asked is accomplished by the code without trying to unecessarily improve the code. 
-                    """)
-    message_history.append(anal_prompt)
-    chain = message_history | llm
-    response = chain.invoke({"dataset": markdown_df, "code": code, "input_task": input_task})
-    print("DISCREPANCY ANALyzed")
-    print(response)
-    print("--- How Is %s seconds ---" % (time.time() - timehowis))
-    message_history.append(AIMessage(content=response))
-    timerevise = time.time()
-    compare_prompt = SystemMessagePromptTemplate.from_template("""
-                    Change the code, based on your analysis, to meet all the user's requirements.
-                    """)                  
-    message_history.append(compare_prompt)
-    chain = message_history | llm
-    compare_response = chain.invoke({"dataset": markdown_df, "code": code, "input_task": input_task})
-    print("NEW CODE - Errors fixed")
-    print(compare_response)
-    print("--- Make change %s seconds ---" % (time.time() - timerevise))
-    message_history.append(AIMessage(content=compare_response))
-    code = extract_python_only(compare_response)
-    return code, message_history
-
-
-def add_back_output_pathF(code, output_path):
-    print('missing output path.')
-    code_clean = ''
-    lines = code.split('\n')
-    for line in lines:
-        if '.to_csv(' in line:
-            print('Qline:', line)
-            print('QQpa:', output_path)
-            input_line = replace_string_between_quotes(line, output_path)
-            print('output line:', input_line)
-            code_clean += input_line + '\n'
-            print('output line added back.')
-        else:
-            code_clean += line + '\n'          
-    return code_clean
-
-
 def add_back_output_path(code, output_path):
     if 'to_csv(' not in code and 'savefig' not in code:
         raise Exception("This don't output nothing.")
@@ -665,7 +436,6 @@ def add_back_output_path(code, output_path):
     lines = code.split('\n') 
     for line in lines:
         if '.to_csv(' in line:
-            #if output_path not in line:
             print("missing oot path")
             print('line:', line)
             print('pa:', output_path)
@@ -678,29 +448,11 @@ def add_back_output_path(code, output_path):
     return code_clean
 
 
-def add_back_input_pathF(code, input_path):
-    print('missing input path.')
-    code_clean = ''
-    lines = code.split('\n')
-    for line in lines:
-        if '.read_csv(' in line:
-            print('line:', line)
-            print('pa:', input_path)
-            input_line = replace_string_between_quotes(line, input_path)
-            print('input line:', input_line)
-            code_clean += input_line + '\n'
-            print('input line added back.')
-        else:
-            code_clean += line + '\n'       
-    return code_clean
-
-
 def add_back_input_path(code, input_path):
     code_clean = ''
     lines = code.split('\n')
     for line in lines:
         if '.read_csv(' in line:
-            #if input_path not in line:
             print("missing input path")
             print('line:', line)
             print('pa:', input_path)
@@ -854,34 +606,6 @@ def replace_prints(code):
     return code
 
 
-def rerun_after_error(code, error, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path):
-    error_message = SystemMessagePromptTemplate.from_template(
-        "This is Python code:"
-        "{code}\n"
-        "This Python code is generating this error: {error}\n"
-        "Why is this python code generating this error?"
-    )
-    print("Zthe ERROR: ", error)
-    message_history.append(error_message)
-    chain = message_history | llm
-    error_response = chain.invoke({"input_task": input_task, "code": code, "error": error, "dataset": markdown_df}) 
-    print("RERUN _Response:")
-    print(error_response)
-
-    resolve_message = SystemMessagePromptTemplate.from_template(
-        "Change the code, based on your analysis, to resolve the error that the code is generating."
-    )
-    message_history.append(resolve_message)
-    chain = message_history | llm
-    resolve_response = chain.invoke({"input_task": input_task, "code": code, "error": error, "dataset": markdown_df}) 
-    print('R3solve error response')
-    print(resolve_response)
-    code = extract_python_only(resolve_response)
-    print('codeonly -rerun')
-    print(code)
-    evaluate_code(code, message_history, markdown_df, llm, input_task, eval_attempts, input_path, output_path)
-
-
 # need to remove if name equals main because of issues with exec
 def remove_main(code):
     if 'if __name__' in code:
@@ -897,7 +621,6 @@ def remove_main(code):
                 else:
                     clean += lines[i] + '\n'
             else:
-                #stripline = lines[i].strip()
                 # no exception handling if try catch in main
                 s = lines[i].replace("\t", "    ")
                 num_leading_whites = len(s) - len(s.lstrip(' '))
@@ -955,25 +678,6 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         return eval_attempts, message_history, isRan, str(sys.exc_info())
        
 
-def chunck_data(data):
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    chunks = text_splitter.split_text(data)
-    docsplits = text_splitter.create_documents(chunks)
-    return docsplits
-
-
-def build_embedding_model():
-    embeddings = OllamaEmbeddings(
-        model="nomic-embed-text",
-    )
-    return embeddings
-
-
-def build_llm():
-    llm = OllamaLLM(model="llama3.2", temperature=1) # cas/llama-3.2-3b-instruct
-    return llm
-
-
 def load_model():
     print('downloding model')
     download_dir = gui.resource_path('models')
@@ -1005,7 +709,6 @@ def load_model():
             n_batch=4096,
             n_ubatch=4096,
             verbose=True
-
         )
     if True:
         llm = Llama(
@@ -1023,72 +726,11 @@ def load_model():
     return llm
     
 
-def load_modelF(model_path):
-    print('loading model')
-    print('model path:', model_path)
-    llm = Llama(model_path)
-    print('loaded modelk')
-    return llm
-
-
 def build_llm_cpp():
     llm = load_model()
     print('model downlaoded')
-    #r = llm.create_chat_completion(
-    #    messages = [
-    #        {
-    #            "role": "user",
-    #            "content": "What is the capital of France?"
-    #        }
-    #    ]
-    #)
-    #print('sample r')
-    #print(r)
-
     return llm
 
-
-def build_retriever(docsplits, embeddings):
-    vectorstore = InMemoryVectorStore.from_documents(
-        documents=docsplits, embedding=embeddings
-    )
-    retriever = vectorstore.as_retriever()
-    return retriever
-
-
-def suggest_actions_rag(llm, df):
-    print('chunking data')
-    md_df = df.to_markdown()
-    docsplits = chunck_data(md_df)
-    print('get embedding mode')
-    embeddings = build_embedding_model()
-    print('get llm')
-    llm = build_llm()
-    print('build retriever')
-    retriever = build_retriever(docsplits, embeddings)
-    system_prompt = (
-        "You are an assistant for asking questions about data. "
-        "Use the following pieces of retrieved context to generate "
-        "questions that, if answered, would help "
-        "improve understanding about the data. "
-        "Format your answer as a python list so that each suggestion is an element in that list. "
-        "Output only the suggestion list without any other statements outside the list or you will fail this task. "
-        "The format must be exactly as follows inlcuding the quotes around the suggestions: ['SUGGESTION 1', 'SUGGESTION 2', 'SUGGESTION 3']"
-        "\n\n"
-        "{context}"
-    )
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", system_prompt),
-            ("human", "{input}"),
-        ]
-    )
-    question_answer_chain = create_stuff_documents_chain(llm, prompt)
-    rag_chain = create_retrieval_chain(retriever, question_answer_chain)
-    results = rag_chain.invoke({"input": "What are 3 questions we could create Python code to answer?"})
-    print("Model Suggestions:")
-    print(results['answer'])
-    return results['answer'], docsplits, embeddings, llm, retriever, md_df
 
 def generate_suggestions(llm, df):
     start_suggestions = time.time()

@@ -1,8 +1,8 @@
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QTextBrowser, QVBoxLayout, QHBoxLayout,
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                QLineEdit, QPushButton, QLabel, QScrollArea, QFileDialog, QTableWidget, QTableWidgetItem, 
                                 QSizePolicy, QMessageBox, QTextEdit, QDialog)
-from PySide6.QtCore import Qt, QTimer, QSize, QTextStream, QFile, QUrl, QEventLoop, QEvent
-from PySide6.QtGui import QIcon, QPixmap, QFontMetrics, QMovie
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QIcon, QPixmap, QMovie
 from PySide6.QtCore import QThread, Signal
 
 import pandas as pd
@@ -13,22 +13,15 @@ from dateutil.parser import parse
 import traceback
 import ast
 import csv
-#from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-#from langchain_core.prompts import ChatPromptTemplate
-#from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
 import datetime
 import time
 # from pandas.tseries.api import guess_datetime_format
 import numpy as np
 from random import randrange
-#import asyncio
 import time
 import multiprocessing
-#import threading
-#import random
 import shutil
 from cryptography.fernet import Fernet
-import hashlib
 import platform
 import uuid
 from pathlib import Path
@@ -220,11 +213,7 @@ Select a dataset to begin.
         """)
         self.upload_icon.setFixedHeight(measured_screen_height*.04)
         self.upload_icon.setCursor(Qt.CursorShape.PointingHandCursor)
-        # Bottom layout for input, submit button, and upload icon
-        #bottom_layout = QHBoxLayout()
-        #bottom_layout.addWidget(self.input_box)
-        #bottom_layout.addWidget(self.submit_button)
-        #bottom_layout.addWidget(self.upload_icon)
+
         # Vertical layout for the buttons
         button_stack = QVBoxLayout()
         button_stack.addWidget(self.submit_button)
@@ -306,9 +295,6 @@ Select a dataset to begin.
 
         self.trial_banner.setLayout(banner_layout)
 
-        
-
-
 
 
         
@@ -336,33 +322,6 @@ Select a dataset to begin.
         import pandas as pd
 """
 
-        #self.system_prompt = """You are a Python code generating assistant who writes the code to do what the user is asking.
-        #    The code that you are generating will be used to alter one file called input_file.csv.
-        #    At the beginning of your code you will always read in input_file.csv as a DataFrame. 
-        #    The rest of the code you generate will be to alter and analyze that DataFrame exactly as the user has described.
-        #    Read the users input prompt and think carefully about what the user is asking.
-        #    Break apart what they are asking into individual steps and write those steps into code.
-        #    The code you write must be simple and concise.
-        #    Do not focus on best coding practice and simply write as few lines of code as possible to accomplish what the user is asking. 
-        #    Never generate any code to do exception handling or validation of any kind.
-        #    Since you are analyzing a DataFrame it is extremely important that the column headers be correct in the code that you generate.
-        #    A DataFrame which has been converted to markdown format will be provided along with the original prompt to allow you to analyze the column headers and what kinds of data are in each column.
-        #    IMPORTANT: This is a sample DataFrame and is not the actual data.
-        #    It is a simplified representation of the data that the code you generate will be importing and analyzing.
-        #    The values in the columns of the simplified data are representative of the real values and so the logic in the code you generate should consider the actual values in the dataset.
-        #    For example, if the user asks to select all the cars which have a safety rating of two or greater then look at the values in the safety rating column first to see what the format is.
-        #    In this case, the values in the safety rating column are strings like 2+ or 3+ so the code should select all the strings which contain two instead of a numerical comparison like > 2.
-        #    Here is one more example for clarity.
-        #    The user asks to only keep records in which athletes have never been injured.
-        #    In this case the code you generate should search in the number of injuries column and select all rows in which the number of injuries is blank or equal to zero. 
-        #    Always begin the code by reading in the actual input file input_file.csv as a DataFrame.
-        #    And always end the code by exporting the analyzed DataFrame to a csv called doData_output.csv.
-        #    Please do not generate anything other than Python code. It is important the your output be as small as possible.
-        #    
-        #    import pandas as pd
-        #    """
-
-
         self.chatter_system_prompt = """You are a helpful assistant who analyzes spreadsheets without sending any data outside of the users computer. You are completely offline and are therefore a secure AI assistant that respects users privacy.
         You are able to do all kinds of analysis like calculating metrics, reformatting dates, analyzing data, creating formulas, building graphs, and answering questions about data.
         Your job is to automate the boring tasks they have to do and to help them better understand their data.
@@ -374,8 +333,6 @@ Select a dataset to begin.
         self.data1_trunc = None
         self.data1_result = None
         self.data1_filepath = None
-        #self.client = model.build_client()
-        #self.message_history = ChatPromptTemplate.from_messages([SystemMessagePromptTemplate.from_template(self.system_prompt)])
         self.message_history = [{
           "role": "system",
           "content": self.system_prompt
@@ -401,7 +358,6 @@ Select a dataset to begin.
             self.work_dir = os.path.join(base_dir, 'work')
         else:
             # Running as a normal Python script
-            #base_dir = os.path.dirname(os.path.abspath(__file__))
             self.work_dir = os.path.join(os.getcwd(), 'work')
         print('DIRRR', self.work_dir)
         if not os.path.exists(self.work_dir):
@@ -414,18 +370,6 @@ Select a dataset to begin.
                 print('removing::', file_path)
                 if os.path.isfile(file_path):
                     os.remove(file_path)
-            #print('work dir cleared')
-
-
-        #self.work_dir = os.path.join(os.getcwd(), 'work')
-        #if getattr(sys, 'frozen', False):
-        #    # Running as a PyInstaller bundle
-        #    base_dir = os.path.dirname(sys.executable)
-        #    self.work_dir = os.path.join(base_dir, 'work')
-        #else:
-        #    # Running as a normal Python script
-        #    #base_dir = os.path.dirname(os.path.abspath(__file__))
-        #    self.work_dir = os.path.join(os.getcwd(), 'work')
         print('workdir:', self.work_dir)
 
 
@@ -783,7 +727,6 @@ Select a dataset to begin.
 
 
     def update_date_column_types(self, df, col):
-        #try:
         df_tiny = self.create_tiny_series(df, col)
         try:
             df[col+'_t'] = df_tiny.apply(self.is_date)
@@ -855,9 +798,6 @@ Select a dataset to begin.
         return df
 
 
-    # 1 token ~=  4 chars
-    # https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them
-    # llama3.2:1b says that each word is 2 characters
     def trunc_data(self, data, max_col, max_col_u):
         print("MAX COL", max_col, max_col_u)
         if max_col is not None:
@@ -1042,20 +982,6 @@ Select a dataset to begin.
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button_layout.addWidget(button)
 
-        #button = QPushButton('More options...')
-        #size_policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-        #button.setSizePolicy(size_policy)
-        #button.setMaximumWidth(int((int(self.screen.width() * SCREENWIDTH))))
-        #button.setFixedHeight(40)
-        #button.clicked.connect(lambda _, s=suggestion: self.handle_suggestion_click(s))
-        #button_layout.addWidget(button)
-
-        #button.setStyleSheet("background-color: #1c1c1c; color: #FFA500; padding: 10px; border-radius: 5px; font:14px;")#dbbb88
-
-        #button_container = QWidget()
-        #button_container.setLayout(button_layout)
-        #self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignLeft)
-        # Wrap the layout in a QWidget and add to chat layout
         button_container = QWidget()
         button_container.setLayout(button_layout)
         self.chat_layout.addWidget(button_container, alignment=Qt.AlignmentFlag.AlignHCenter)
@@ -1226,7 +1152,7 @@ Select a dataset to begin.
 
 
     def upload_additional_file(self):
-        print('workdir uploadadditional', self.work_dir)
+        print('workdir upload additional', self.work_dir)
         for filename in os.listdir(self.work_dir):
                 file_path = os.path.join(self.work_dir, filename)
                 print('deleting', file_path)
@@ -1267,7 +1193,7 @@ Select a dataset to begin.
         import_path = self.data1_filepath                    
         self.output_path = os.path.join(self.work_dir, 'doData_Output.csv')
         if os.path.exists(self.output_path):
-            print("Howtput exists")
+            print("Output exists")
             df_rerun = pd.read_csv(self.output_path , nrows=0)
             df_original = pd.read_csv(self.data1_filepath, nrows=0)
             rerun_headers = df_rerun.columns.tolist()
@@ -1289,7 +1215,7 @@ Select a dataset to begin.
                 print(self.markdown_df)
         print('Inputpath:', import_path)
         print('Outputpath:', self.output_path)
-        print('previouslyon:', self.prev_filepath)
+        print('previouspath:', self.prev_filepath)
         self.model_input = {"import_file":import_path, "user_input":user_input, "output_path": self.output_path, "prev_path": self.prev_filepath}
         self.prev_df_markdown = self.markdown_df
         self.old_message_history = self.message_history      
@@ -1388,7 +1314,6 @@ Select a dataset to begin.
                 self.display_png_in_chat_layout(os.path.join(self.work_dir, 'doData_output_pic.png'))
             else:
                 self.display_result_data(self.data1_result)
-            #self.message_history = model.update_messages(self.message_history, 'user', self.system_prompt) # wtf is this
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
             QApplication.processEvents()
             QTimer.singleShot(0, self.scroll_to_bottom)   
@@ -1405,12 +1330,9 @@ Select a dataset to begin.
         self.token_dir = os.path.join(self.get_base_dir(), 'user')
         with open(os.path.join(self.token_dir, 'nse.txt'), 'r') as f:
             n = f.read()
-            print("n:", n)
         name = cipher.decrypt(n)
-        print('nameLL', name)
         with open(os.path.join(self.token_dir, 'fse.txt'), 'r') as f:
             p = f.read()
-            print('p:', p.read())
         fingerprint = cipher.decrypt(p)
         print("finger", fingerprint)
 
@@ -1448,7 +1370,6 @@ Select a dataset to begin.
         cipher = Fernet(encoded_password)
         decoded_usercode = cipher.decrypt(usercode)
         decoded_usercode = decoded_usercode.decode()
-        print('dsoo', decoded_usercode)
         is_full, num_runs = decoded_usercode.split('~')
         if 'validated' in is_full:
             return True, -1
@@ -1479,7 +1400,7 @@ Select a dataset to begin.
         cipher = Fernet(encoded_password)
         user_code_bytes = self.read_auth_token()
         is_full, num_runs = self.parse_usercode(user_code_bytes)
-        print("ISFUKKL", is_full)
+        print("isFull", is_full)
         if is_full:
             result = "validated~-1"
             print("isfull result:", result)
