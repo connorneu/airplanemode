@@ -54,4 +54,10 @@ venv/
 #models
 models/
 
+work/
 
+notes/
+
+calc_package_size.py
+original_packages
+gui.spec

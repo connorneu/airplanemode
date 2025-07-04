@@ -41,7 +41,7 @@ def resource_path(relative_path):
     return os.path.join(os.path.abspath("."), relative_path)
 
 SCREENWIDTH = 0.5
-SCREENHEIGHT = 1
+SCREENHEIGHT = .8
 BIG_SECRET_PASSWORD = "8JHd7V6I1SxhiS3hv11zXrqjn_-wyI_AclWlCQRVMM8="
 
 class SubmitTextEdit(QTextEdit):
@@ -950,7 +950,7 @@ Select a dataset to begin.
             self.upload_icon.setVisible(True)
             
             file_label = QLabel(f"File uploaded: {file_path}")
-            file_label.setStyleSheet("color: #ffffff; background-color: #1c1c1c; padding: 10px; border-radius: 5px;")
+            file_label.setStyleSheet("color: #ffffff; background-color: #1a1a1a; padding: 10px; border-radius: 5px;")
             file_label.setFixedHeight(file_label.sizeHint().height())
             file_label.setFixedWidth(file_label.sizeHint().width())
             self.chat_layout.addWidget(file_label, alignment= Qt.AlignmentFlag.AlignRight)
