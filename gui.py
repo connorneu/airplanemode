@@ -41,7 +41,7 @@ def resource_path(relative_path):
     return os.path.join(os.path.abspath("."), relative_path)
 
 SCREENWIDTH = 0.5
-SCREENHEIGHT = 1
+SCREENHEIGHT = 0.8
 BIG_SECRET_PASSWORD = "8JHd7V6I1SxhiS3hv11zXrqjn_-wyI_AclWlCQRVMM8="
 
 class SubmitTextEdit(QTextEdit):
@@ -98,9 +98,9 @@ class SuggestionRunnerThread(QThread):
 
 
 class ChatInterface(QMainWindow):
-    def __init__(self):
+    def __init__(self, icon: QIcon):
         super().__init__()
-
+        self.setWindowIcon(icon) 
 
         self.setWindowTitle("Airplane Mode AI")
         self.screen = QApplication.primaryScreen().size()
@@ -253,7 +253,11 @@ Select a dataset to begin.
                     font-family: 'Ubuntu';
                 }
                 QPushButton {
+                    color: white;
                     font-size: 14px;
+                }
+                QMessageBox QLabel {
+                    color: white;
                 }
             """)
 
@@ -516,6 +520,7 @@ Select a dataset to begin.
                 background-color: #1a1a1a;
                 color: #00ffcc;
                 font: bold 14px 'Ubuntu';
+                color: white;
             }
             QPushButton {
                 background-color: #2d2d2d;
@@ -525,6 +530,9 @@ Select a dataset to begin.
             }
             QPushButton:hover {
                 background-color: #333;
+            }
+            QMessageBox QLabel {
+                color: white;
             }
         """)
         msg.exec()
@@ -542,6 +550,7 @@ Select a dataset to begin.
                 background-color: #1a1a1a;
                 color: #00ffcc;
                 font: bold 14px 'Ubuntu';
+                color: white;
             }
             QPushButton {
                 background-color: #2d2d2d;
@@ -551,6 +560,9 @@ Select a dataset to begin.
             }
             QPushButton:hover {
                 background-color: #333;
+            }
+            QMessageBox QLabel {
+                color: white;
             }
         """)
         msg.exec()
@@ -950,7 +962,7 @@ Select a dataset to begin.
             self.upload_icon.setVisible(True)
             
             file_label = QLabel(f"File uploaded: {file_path}")
-            file_label.setStyleSheet("color: #ffffff; background-color: #1c1c1c; padding: 10px; border-radius: 5px;")
+            file_label.setStyleSheet("color: #ffffff; background-color: #1a1a1a; padding: 10px; border-radius: 5px;")
             file_label.setFixedHeight(file_label.sizeHint().height())
             file_label.setFixedWidth(file_label.sizeHint().width())
             self.chat_layout.addWidget(file_label, alignment= Qt.AlignmentFlag.AlignRight)
@@ -979,9 +991,14 @@ Select a dataset to begin.
                         QMessageBox {
                             font-size: 16px;
                             font-family: 'Ubuntu';
+                            color: white;
                         }
                         QPushButton {
                             font-size: 14px;
+                            color: white;
+                        }
+                        QMessageBox QLabel {
+                            color: white;
                         }
                     """)
 
@@ -1092,7 +1109,41 @@ Select a dataset to begin.
         # Set table width to 80% of the window width and align to the left
         table.setFixedWidth(int(self.screen.width() * SCREENWIDTH) - 300)
         table.setFixedHeight(250)
-        table.setStyleSheet("background-color: #444444; color: #ffffff; gridline-color: #555555;")
+        #table.setStyleSheet("background-color: #444444; color: #ffffff; gridline-color: #555555;")
+        table.setStyleSheet("""
+/* ==== body ===================================================== */
+QTableWidget {
+    background-color: #1a1a1a;      /* dark grey background  */
+    color:            #ffffff;      /* white text            */
+    gridline-color:   #555555;      /* thin grey grid lines  */
+    selection-background-color: #666666;   /* optional */
+}
+
+/* ==== data cells: restore borders so rows/cols stay separated == */
+QTableWidget::item {
+    border-bottom: 1px solid #555555;
+    border-right:  1px solid #555555;
+}
+
+/* ==== column + row headers ===================================== */
+QHeaderView::section {
+    background-color: #444444;      /* same as body          */
+    color:            #ffffff;      /* white text            */
+    padding:          2px 4px;      /* keep some spacing     */
+
+    /* draw borders so header cells line up with body gridlines */
+    border-left:   1px solid #555555;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+
+/* ==== tiny top-left corner ===================================== */
+QTableCornerButton::section {
+    background-color: #444444;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+""")
 
         # Populate the table with data
         for row in range(preview_data.shape[0]):
@@ -1159,7 +1210,40 @@ Select a dataset to begin.
         # Set table width to 80% of the window width and align to the left
         table.setFixedWidth(int(self.screen.width() * SCREENWIDTH) - 300)
         table.setFixedHeight(250)
-        table.setStyleSheet("background-color: #444444; color: #ffffff; gridline-color: #555555;")
+        table.setStyleSheet("""
+/* ==== body ===================================================== */
+QTableWidget {
+    background-color: #1a1a1a;      /* dark grey background  */
+    color:            #ffffff;      /* white text            */
+    gridline-color:   #555555;      /* thin grey grid lines  */
+    selection-background-color: #666666;   /* optional */
+}
+
+/* ==== data cells: restore borders so rows/cols stay separated == */
+QTableWidget::item {
+    border-bottom: 1px solid #555555;
+    border-right:  1px solid #555555;
+}
+
+/* ==== column + row headers ===================================== */
+QHeaderView::section {
+    background-color: #444444;      /* same as body          */
+    color:            #ffffff;      /* white text            */
+    padding:          2px 4px;      /* keep some spacing     */
+
+    /* draw borders so header cells line up with body gridlines */
+    border-left:   1px solid #555555;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+
+/* ==== tiny top-left corner ===================================== */
+QTableCornerButton::section {
+    background-color: #444444;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+""")
 
         # Populate the table with data
         for row in range(preview_data.shape[0]):
@@ -1591,7 +1675,22 @@ def resource_path(relative_path):
 
 if __name__ == "__main__": 
     app = QApplication(sys.argv)
-    chat_interface = ChatInterface()
+    
+
+    
+    icon_path = resource_path("images/logo.ico")   # use .png on mac/linux if you prefer
+    icon = QIcon(icon_path)
+
+    # Diagnostic prints you can delete later
+    print("Icon exists:", os.path.exists(icon_path))     # should say True
+    print("icon null?:", icon.isNull())                  # should say False
+
+    app.setWindowIcon(icon)            # app-wide default icon
+
+    chat_interface = ChatInterface(icon)
+   
+    
     chat_interface.show()
+    print("icon null on window?", chat_interface.windowIcon().isNull())
     sys.exit(app.exec())
 
