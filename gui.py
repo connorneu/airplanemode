@@ -40,8 +40,6 @@ def resource_path(relative_path):
         return os.path.join(sys._MEIPASS, relative_path)
     return os.path.join(os.path.abspath("."), relative_path)
 
-# pandas version for llama was 1.5.2
-
 SCREENWIDTH = 0.5
 SCREENHEIGHT = 1
 BIG_SECRET_PASSWORD = "8JHd7V6I1SxhiS3hv11zXrqjn_-wyI_AclWlCQRVMM8="
@@ -264,27 +262,6 @@ Select a dataset to begin.
                 self.close()
                 QApplication.instance().quit()
 
-        is_valid_fingerprint = self.validate_fg()
-        if not is_valid_fingerprint:
-            msg = QMessageBox(self)
-            msg.setIcon(QMessageBox.Critical)
-            msg.setWindowTitle("Error")
-            msg.setText("Could not authenticate user. Application files have been corrupted. Please visit AirplaneMode.ai for help to reinstall.")
-            msg.setStandardButtons(QMessageBox.Ok)
-            msg.setStyleSheet("""
-                QMessageBox {
-                    font-size: 16px;
-                    font-family: 'Ubuntu';
-                }
-                QPushButton {
-                    font-size: 14px;
-                }
-            """)
-
-            if msg.exec() == QMessageBox.Ok:
-                sys.exit(1)
-                self.close()
-                QApplication.instance().quit()
 
         self.trial_banner = QWidget()
         self.trial_banner.setStyleSheet("""
