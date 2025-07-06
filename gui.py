@@ -71,7 +71,7 @@ class ModelRunnerThread(QThread):
         except Exception as e:
             self.explanation = 'failure.'
             self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)
-            print('now we fucked ehre')
+            
 
 class SuggestionRunnerThread(QThread):
     finished = Signal(object)

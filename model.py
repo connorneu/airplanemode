@@ -377,6 +377,7 @@ def force_save_fig(code, work_dir):
         #    else:
         #        code_clean += line + '\n'
         plt_path = os.path.join(work_dir, 'doData_output_pic.png')
+        plt_path = plt_path.replace('\\', '/')
         code += '\n' + f"plt.savefig(\'" + plt_path + "\')"
         print('chig')
         print(code)
@@ -440,6 +441,7 @@ def add_back_output_path(code, output_path):
             print('line:', line)
             print('pa:', output_path)
             output_line = replace_string_between_quotes(line, output_path)
+            output_line = output_line.replace('\\', '/')
             print('oot line:', output_path)
             code_clean += output_line + '\n'
             print('output line added back.')
@@ -457,6 +459,7 @@ def add_back_input_path(code, input_path):
             print('line:', line)
             print('pa:', input_path)
             input_line = replace_string_between_quotes(line, input_path)
+            input_line = input_line.replace('\\', '/')
             print('input line:', input_line)
             code_clean += input_line + '\n'
             print('input line added back.')
