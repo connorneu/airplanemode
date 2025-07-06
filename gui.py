@@ -1583,7 +1583,7 @@ def resource_path(relative_path):
 
 if __name__ == "__main__": 
     app = QApplication(sys.argv)
-    icon_path = resource_path("images/logo.ico")
+    icon_path = resource_path("images/logo.png")
     icon = QIcon(icon_path)
     app.setWindowIcon(icon)
     chat_interface = ChatInterface(icon)

@@ -208,7 +208,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             is_fresh = True
         else:
             print('not so fresh')
-            message_history = update_messages(message_history, 'system', "Write Python code to do what the user is asking you to do to their uploaded data while considering their previous prompts. Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)        
+            #message_history = update_messages(message_history, 'system', ". Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)  
+            message_history = update_messages(message_history, 'user', "\"\"\"{}\"\"\"", input_task)        
         solved = False
         print('Input path:', input_path)
         print('Output path:', output_path)
