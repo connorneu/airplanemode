@@ -1018,7 +1018,43 @@ Select a dataset to begin.
         # Set table width to 80% of the window width and align to the left
         table.setFixedWidth(int(self.screen.width() * SCREENWIDTH) - 300)
         table.setFixedHeight(250)
-        table.setStyleSheet("background-color: #444444; color: #ffffff; gridline-color: #555555;")
+        table.setStyleSheet("""
+/* ==== body ===================================================== */
+QTableWidget {
+    background-color: #444444;
+    color:            #ffffff;
+    gridline-color:   #555555;
+    selection-background-color: #666666;
+}
+
+/* ==== data cells ============================================== */
+QTableWidget::item {
+    border-bottom: 1px solid #555555;
+    border-right:  1px solid #555555;
+}
+
+/* ==== header view (fills the blank area) ====================== */
+QTableWidget QHeaderView {          /* <--- NEW */
+    background-color: #444444;
+}
+
+/* ==== individual header cells ================================= */
+QHeaderView::section {
+    background-color: #444444;
+    color:            #ffffff;
+    padding:          2px 4px;
+    border-left:   1px solid #555555;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+
+/* ==== top-left corner ========================================= */
+QTableCornerButton::section {
+    background-color: #444444;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+""")
 
         # Populate the table with data
         for row in range(preview_data.shape[0]):
@@ -1085,7 +1121,43 @@ Select a dataset to begin.
         # Set table width to 80% of the window width and align to the left
         table.setFixedWidth(int(self.screen.width() * SCREENWIDTH) - 300)
         table.setFixedHeight(250)
-        table.setStyleSheet("background-color: #444444; color: #ffffff; gridline-color: #555555;")
+        table.setStyleSheet("""
+/* ==== body ===================================================== */
+QTableWidget {
+    background-color: #444444;
+    color:            #ffffff;
+    gridline-color:   #555555;
+    selection-background-color: #666666;
+}
+
+/* ==== data cells ============================================== */
+QTableWidget::item {
+    border-bottom: 1px solid #555555;
+    border-right:  1px solid #555555;
+}
+
+/* ==== header view (fills the blank area) ====================== */
+QTableWidget QHeaderView {          /* <--- NEW */
+    background-color: #444444;
+}
+
+/* ==== individual header cells ================================= */
+QHeaderView::section {
+    background-color: #444444;
+    color:            #ffffff;
+    padding:          2px 4px;
+    border-left:   1px solid #555555;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+
+/* ==== top-left corner ========================================= */
+QTableCornerButton::section {
+    background-color: #444444;
+    border-right:  1px solid #555555;
+    border-bottom: 1px solid #555555;
+}
+""")
 
         # Populate the table with data
         for row in range(preview_data.shape[0]):
