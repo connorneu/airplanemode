@@ -91,10 +91,10 @@ class SuggestionRunnerThread(QThread):
 
 
 class ChatInterface(QMainWindow):
-    def __init__(self):
+    def __init__(self, icon: QIcon):
         super().__init__()
 
-
+        self.setWindowIcon(icon)
         self.setWindowTitle("Airplane Mode AI")
         self.screen = QApplication.primaryScreen().size()
         measured_screen_width = int(self.screen.width() * SCREENWIDTH)
@@ -1584,7 +1584,10 @@ def resource_path(relative_path):
 
 if __name__ == "__main__": 
     app = QApplication(sys.argv)
-    chat_interface = ChatInterface()
+    icon_path = resource_path("images/logo.ico")
+    icon = QIcon(icon_path)
+    app.setWindowIcon(icon)
+    chat_interface = ChatInterface(icon)
     chat_interface.show()
     sys.exit(app.exec())
 
