@@ -378,7 +378,7 @@ def force_save_fig(code, work_dir):
         #        code_clean += line + '\n'
         plt_path = os.path.join(work_dir, 'doData_output_pic.png')
         plt_path = plt_path.replace('\\', '/')
-        code += '\n' + f"plt.savefig(\'" + plt_path + "\')"
+        code += '\n' + f"plt.savefig(\'" + plt_path + "\')" + '\n' + "plt.close('all')"
         print('chig')
         print(code)
         return code, isPlot
@@ -440,8 +440,8 @@ def add_back_output_path(code, output_path):
             print("missing oot path")
             print('line:', line)
             print('pa:', output_path)
-            output_line = replace_string_between_quotes(line, output_path)
-            output_line = output_line.replace('\\', '/')
+            output_line = output_path.replace('\\', '/')
+            output_line = replace_string_between_quotes(line, output_line)
             print('oot line:', output_path)
             code_clean += output_line + '\n'
             print('output line added back.')
@@ -458,8 +458,8 @@ def add_back_input_path(code, input_path):
             print("missing input path")
             print('line:', line)
             print('pa:', input_path)
-            input_line = replace_string_between_quotes(line, input_path)
-            input_line = input_line.replace('\\', '/')
+            input_line = input_path.replace('\\', '/')
+            input_line = replace_string_between_quotes(line, input_line)
             print('input line:', input_line)
             code_clean += input_line + '\n'
             print('input line added back.')

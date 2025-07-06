@@ -71,7 +71,7 @@ class ModelRunnerThread(QThread):
         except Exception as e:
             self.explanation = 'failure.'
             self.finished.emit(self.message_history, self.code, self.markdown_df, self.explanation)
-            
+
 
 class SuggestionRunnerThread(QThread):
     finished = Signal(object)
@@ -570,7 +570,6 @@ Select a dataset to begin.
     
     def on_model_finished(self, message_history, code, markdown_df, explanation):
         """Handles the completion of `run_model`."""
-        print('umadeithere')
         self.message_history = message_history
         self.markdown_df = markdown_df
         isPlot = False
