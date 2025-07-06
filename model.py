@@ -209,7 +209,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
         else:
             print('not so fresh')
             #message_history = update_messages(message_history, 'system', ". Only output Python code as it will be fed directly to an interpreter. User prompt: \"\"\"{}\"\"\"", input_task)  
-            message_history = update_messages(message_history, 'user', "\"\"\"{}\"\"\"", input_task)        
+            message_history = update_messages(message_history, 'system', "Change your code based on the users requirements:\"\"\"{}\"\"\"", input_task)        
         solved = False
         print('Input path:', input_path)
         print('Output path:', output_path)
