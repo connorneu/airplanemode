@@ -240,9 +240,21 @@ Select a dataset to begin.
                 QMessageBox {
                     font-size: 16px;
                     font-family: 'Ubuntu';
+                    color: white;
+                    background-color: #2c2c2c;  /* optional, for dark background */
+                }
+                QLabel {
+                    color: white;
                 }
                 QPushButton {
                     font-size: 14px;
+                    color: white;
+                    background-color: #444444;
+                    border: 1px solid #888888;
+                    padding: 6px 12px;
+                }
+                QPushButton:hover {
+                    background-color: #555555;
                 }
             """)
 
