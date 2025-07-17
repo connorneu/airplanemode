@@ -841,6 +841,10 @@ Select a dataset to begin.
                 df = df.head(cut_x)
                 curr_len = self.calc_tokens(df)
                 if curr_len < my_context_size:
+                    if cut_x > 20:
+                        print('cutx > 20')
+                        cut_x = 20
+                        df = df.head(cut_x)
                     print('returning', curr_len)
                     print('numrows:',cut_x)
                     print('numtokens', int(len(df.to_string()) / 4))
