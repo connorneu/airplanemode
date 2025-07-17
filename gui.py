@@ -585,11 +585,10 @@ Select a dataset to begin.
         self.message_history = message_history
         self.markdown_df = markdown_df
         isPlot = False
-        self.remove_loader()
         if code:
             if 'import matplotlib.pyplot as plt' in code:
                 isPlot = True
-            self.handle_result(isPlot)
+            self.handle_result(isPlot)            
         else:
             self.psudo_type("There was an error processing your data.", '#E70105')
 
@@ -1403,12 +1402,19 @@ QTableCornerButton::section {
                 self.display_result_data(self.data1_result)
             self.scroll_area.verticalScrollBar().setValue(self.scroll_area.verticalScrollBar().maximum()) 
             QApplication.processEvents()
-            QTimer.singleShot(0, self.scroll_to_bottom)   
+            QTimer.singleShot(0, self.scroll_to_bottom)
+            if not explanation:
+                explanation = model.generate_description(code, self.llm)
             self.psudo_type(explanation)  
+            self.remove_loader()
         except Exception as e:
             print("ERROR IN GUI - Rs")
             exc_type, exc_obj, exc_tb = sys.exc_info()
             traceback.print_exc()
+            try:
+                self.remove_loader()
+            except:
+                pass
 
 
     def authenticate_app(self):

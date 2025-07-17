@@ -272,11 +272,11 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
                 eval_attempts += 1
                 print("eval attempts:", eval_attempts)
                 if not is_input_equals_output:
-                    if is_fresh:
-                        message_history = reset_prompt_history(markdown_df, input_task)
-                    else:
-                        print('adding error to msg_hist:', error_desc)
-                        message_history = update_messages(message_history, 'system', error_desc)
+                    #if is_fresh:
+                    #    message_history = reset_prompt_history(markdown_df, input_task)
+                    #else:
+                    print('adding error to msg_hist:', error_desc)
+                    message_history = update_messages(message_history, 'system', error_desc)
                 else:
                     message_history = update_messages(message_history, 'system', 'There were no changes made to the original file. The analysis you performed is invisible. Output your calculations to csv as previously instructed.')
             print("---TOTAL TIME %s seconds ---" % (time.time() - timetotal))
@@ -285,7 +285,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             explanation = 'Unable to process your request. Please rephrase your question and try again.'        
         else:
             print('run mode complete.')
-            explanation = generate_description(code, llm)
+            explanation = None
         return message_history, code, markdown_df, explanation
     except:
         print('fucked here')
@@ -685,7 +685,7 @@ def evaluate_code(code, message_history, markdown_df, llm, input_task, eval_atte
         print("ERROR MESSAGE:")
         print(error_message)
         message_history = update_messages(message_history, "user", error_message)
-        return eval_attempts, message_history, isRan, str(sys.exc_info())
+        return eval_attempts, message_history, isRan, str(traceback.format_exc())
        
 
 def load_model():
