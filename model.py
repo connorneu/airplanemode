@@ -239,7 +239,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
                 print('rerun detected.')
                 input_path = prev_path
             code = update_paths(code, input_path, output_path)
-            #code = remove_elem(code, '#')
+            code = remove_elem(code, '# ')
             #code = remove_elem(code, 'input(', isreplace=True)
             #if False:
             #if gui.check_machine_competence():
@@ -397,27 +397,33 @@ def check_output_exists(outpath):
 def generate_description(code, llm):
     startime = time.time()
     codesample = """import pandas as pd
+    df = pd.read_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/Stock_Purchase_Data.csv')
+    df['Name'] = df['Name'].str.replace(r'.(.)', r'\1', regex=True)
+    df.to_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/doData_Output.csv', index=False)"""
 
-# Read the input file
-df = pd.read_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/Stock_Purchase_Data.csv')
-
-# Remove the second letter from each company name
-df['Name'] = df['Name'].str.replace(r'.(.)', r'\1', regex=True)
-
-# Save the result to a new CSV file
-df.to_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/doData_Output.csv', index=False)"""
-
-    message_history = [{"role": "system", "content": f"Summarize the code in 3 words. Ignore reading, writing, or code structure. Just describe the core purpose of what the code is accomplishing in 3 words. For example, if the code was {codesample} then your response would be: Removed alternating characters"},
+    message_history = [{"role": "system", "content": f"Summarize the users code in as few words as possible. Ignore reading, writing, or code structure. Just describe the core purpose of what the code is accomplishing. NEVER MENTION THAT YOU'RE READING OR WRITING OR SAVING THE DATA. For example, if the code was as below then your response would be: I removed alternating characters \nSAMPLE CODE:\n{codesample}"},
                        {"role": "user", "content": code}]
-    response = llm.create_chat_completion(messages=message_history,
-                                            temperature=0.1)
-    print("---Generated code description %s seconds ---" % (time.time() - startime))
-    print("Response:")
-    print(response)
-    response_description = response['choices'][0]['message']['content']
-    print("Description of code")
-    print(response_description)
-    return response_description
+    
+    print("--- Generating streamed response ---")
+    full_response = ""
+
+    for chunk in llm.create_chat_completion(messages=message_history, temperature=0.1, stream=True):
+        content = chunk['choices'][0].get('delta', {}).get('content')
+        if content:
+            print(content, end='', flush=True)
+            full_response += content
+
+    print("\n---Generated code description in %s seconds ---" % (time.time() - startime))
+    return full_response
+    # response = llm.create_chat_completion(messages=message_history,
+    #                                         temperature=0.1)
+    # print("---Generated code description %s seconds ---" % (time.time() - startime))
+    # print("Response:")
+    # print(response)
+    # response_description = response['choices'][0]['message']['content']
+    # print("Description of code")
+    # print(response_description)
+    # return response_description
 
 
 def remove_elem(code, elem, isreplace=False):
