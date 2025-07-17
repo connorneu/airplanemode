@@ -285,7 +285,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             explanation = 'Unable to process your request. Please rephrase your question and try again.'        
         else:
             print('run mode complete.')
-            explanation = None
+            explanation = generate_description(code, llm)
         return message_history, code, markdown_df, explanation
     except:
         print('fucked here')
@@ -401,7 +401,7 @@ def generate_description(code, llm):
     df['Name'] = df['Name'].str.replace(r'.(.)', r'\1', regex=True)
     df.to_csv('/home/kman/VS_Code/projects/AirplaneModeAI/work/doData_Output.csv', index=False)"""
 
-    message_history = [{"role": "system", "content": f"Summarize the users code in as few words as possible. Ignore reading, writing, or code structure. Just describe the core purpose of what the code is accomplishing. NEVER MENTION THAT YOU'RE READING OR WRITING OR SAVING THE DATA. For example, if the code was as below then your response would be: I removed alternating characters \nSAMPLE CODE:\n{codesample}"},
+    message_history = [{"role": "system", "content": f"Summarize the users code in as few words as possible. Ignore reading, writing, or code structure. Just describe the core purpose of what the code is accomplishing. NEVER MENTION CSV OR THAT YOU'RE READING FROM A FILE OR THE PROJECT WILL FAIL! For example, if the code was as below then your response would be: I removed alternating characters \nSAMPLE CODE:\n{codesample}"},
                        {"role": "user", "content": code}]
     
     print("--- Generating streamed response ---")
