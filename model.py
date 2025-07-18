@@ -225,8 +225,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             print("isSolved:", solved)
             firststart = time.time()
             #calculate_history_length(message_history, markdown_df, input_task)
-            response = llm.create_chat_completion(messages=message_history,
-                                                temperature=0.1)
+            #response = llm.create_chat_completion(messages=message_history, temperature=0.1)
+            response = llm.create_chat_completion(messages=message_history)
             print("---First Response Time %s seconds ---" % (time.time() - firststart))
             print("Response:")
             print(response)
@@ -244,8 +244,8 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             #if False:
             #if gui.check_machine_competence():
             #    code, message_history = analyze_user_prompt(input_task, code, llm, message_history, markdown_df, input_path, output_path)
-            code = find_print_line_commas(code)
-            code = replace_prints(code)
+            #code = find_print_line_commas(code)
+            #code = replace_prints(code)
             code = remove_main(code)
             #code = force_plot_show(code)
             code, isPlot = force_save_fig(code, work_dir)
@@ -285,10 +285,11 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             explanation = 'Unable to process your request. Please rephrase your question and try again.'        
         else:
             print('run mode complete.')
-            explanation = generate_description(code, llm)
+            explanation = "magic"
+            #explanation = generate_description(code, llm)
         return message_history, code, markdown_df, explanation
     except:
-        print('fucked here')
+        traceback.print_exc()
         RuntimeError("There was an error processing your data. Please try again.")
 
 
@@ -439,6 +440,8 @@ def remove_elem(code, elem, isreplace=False):
 
 def add_back_output_path(code, output_path):
     if 'to_csv(' not in code and 'savefig' not in code:
+        print("yourfailure")
+        print(code)
         raise Exception("This don't output nothing.")
     code_clean = ''
     lines = code.split('\n') 
@@ -519,8 +522,14 @@ def escape_tripq(code):
     return code
 
 
+def parse_after_think(code):
+    code = code.split("</think>")[1]
+    return code
+
+
 def extract_python_only(code):
     #code = remove_triple_quote_comments(code)
+    code = parse_after_think(code)
     code = escape_tripq(code)
     code = escape_generated_filepaths(code)
     cleaned = ''
@@ -712,8 +721,12 @@ def load_model():
             #filename="Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
             #repo_id="bartowski/Qwen_Qwen3-8B-GGUF",
 	        #filename="Qwen_Qwen3-8B-Q4_K_S.gguf",
-            repo_id="bartowski/Qwen_Qwen3-8B-GGUF",
-	        filename="Qwen_Qwen3-8B-IQ2_M.gguf",
+            #repo_id="bartowski/Qwen_Qwen3-8B-GGUF",
+	        #filename="Qwen_Qwen3-8B-IQ2_M.gguf",
+            #repo_id="bartowski/Qwen_Qwen3-8B-GGUF",
+	        #filename="Qwen_Qwen3-8B-Q5_K_M.gguf",
+            repo_id="lmstudio-community/Qwen3-0.6B-GGUF",
+	        filename="Qwen3-0.6B-Q8_0.gguf",
             local_dir=download_dir,
             n_ctx=4096,
             n_batch=4096,
@@ -721,15 +734,25 @@ def load_model():
             verbose=True
         )
     if True:
+        # llm = Llama(
+        #             #"models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
+        #             #os.path.join(base_path, "models", "Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf"),
+        #             os.path.join(base_path, "models", "model.gguf"),
+        #             n_ctx=4096,
+        #             n_batch=4096,
+        #             n_ubatch=4096,
+        #             verbose=False,
+        #             threads=6)
         llm = Llama(
-                    #"models/Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf",
-                    #os.path.join(base_path, "models", "Qwen2.5-Coder-7B-Instruct-Q3_K_L.gguf"),
-                    os.path.join(base_path, "models", "model.gguf"),
-                    n_ctx=4096,
-                    n_batch=4096,
-                    n_ubatch=4096,
-                    verbose=False,
-                    threads=6)
+
+            os.path.join(base_path, "models", "Qwen3-0.6B-Q8_0.gguf"),
+            n_ctx=4096,
+            #n_batch=4096,
+            #n_ubatch=4096,
+            #verbose=False,
+            temperature=0.9, top_k=20, top_p=0.95, min_p=0)
+            #threads=6)
+                    
     import llama_cpp
     print(llama_cpp.llama_cpp._lib.llama_print_system_info().decode())
     print('model downloaded')
@@ -743,8 +766,9 @@ def build_llm_cpp():
 
 
 def generate_suggestions(llm, df):
+    return "['Calculate how many students scored above 90 in all three subjects?.', 'Aggregate data by Country to compare product sale success.', 'Format Product code to remove dashes and spaces.']"
     start_suggestions = time.time()
-    suggestion_prompt = """You are an extremely intelligent assistant who is very good at analyzing and modifying datasets.
+    suggestion_prompt = """/nothinking You are an extremely intelligent assistant who is very good at analyzing and modifying datasets.
     You generate Python code using the Pandas and Matplotlib libraries and then execute it based on the users needs but the user doesn't need to know that. 
     They only need to know that you can help them analyze their data.
     You will help them analyze their data, filtering data based on complex criteria, performing calculations, and creating.

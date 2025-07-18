@@ -323,6 +323,7 @@ Select a dataset to begin.
         central_widget.setLayout(self.main_layout)
         #"Write the result of the Python code to a DataFrame and export it as a csv called doData_Output.csv. "
 
+        # qwen2.5 coder
         self.system_prompt = """You are a Python expert who generates code to analyze a spreadsheet. 
         A user will upload a spreadsheet and you will be given a small sample of that spreadsheet along with the column headers to help with your understanding.
         They will ask you a question about the data or they will ask you to perform some kind of analysis. 
@@ -337,7 +338,7 @@ Select a dataset to begin.
         self.chatter_system_prompt = """You are a helpful assistant who analyzes spreadsheets without sending any data outside of the users computer. You are completely offline and are therefore a secure AI assistant that respects users privacy.
         You are able to do all kinds of analysis like calculating metrics, reformatting dates, analyzing data, creating formulas, building graphs, and answering questions about data.
         Your job is to automate the boring tasks they have to do and to help them better understand their data.
-        Encourage them to explore your capabilities by uploading a dataset and asking you to do something."""
+        Encourage them to explore your capabilities by uploading a dataset and asking you to do something. """
 
 
         self.data1 = None
