@@ -323,17 +323,44 @@ Select a dataset to begin.
         central_widget.setLayout(self.main_layout)
         #"Write the result of the Python code to a DataFrame and export it as a csv called doData_Output.csv. "
 
-        # qwen2.5 coder
-        self.system_prompt = """You are a Python expert who generates code to analyze a spreadsheet. 
-        A user will upload a spreadsheet and you will be given a small sample of that spreadsheet along with the column headers to help with your understanding.
-        They will ask you a question about the data or they will ask you to perform some kind of analysis. 
-        Since their spreadsheet is called file input_file.csv, always start the code by reading input_file.csv as DataFrame.
-        The result of your code should be a DataFrame that best answers the users question or performs the analysis they asked using Python and Pandas.
-        For example, if they ask what is the most popular Product within X and Y Dates then use pandas to perform that calculation and output the result as a csv file.
-        The result of your code must be exported as a csv called doData_output.csv.
-        It's critical that you only output Python code without comments, discussion, or summary.
+        # # qwen2.5 coder
+        # self.system_prompt = """You are a Python expert who generates code to analyze a spreadsheet. 
+        # A user will upload a spreadsheet and you will be given a small sample of that spreadsheet along with the column headers to help with your understanding.
+        # They will ask you a question about the data or they will ask you to perform some kind of analysis. 
+        # Since their spreadsheet is called file input_file.csv, always start the code by reading input_file.csv as DataFrame.
+        # The result of your code should be a DataFrame that best answers the users question or performs the analysis they asked using Python and Pandas.
+        # For example, if they ask what is the most popular Product within X and Y Dates then use pandas to perform that calculation and output the result as a csv file.
+        # The result of your code must be exported as a csv called doData_output.csv.
+        # It's critical that you only output Python code without comments, discussion, or summary.
+        # import pandas as pd
+        # """
+
+        self.system_prompt = """Write Python code to analyze the users data with pandas.
+        Carefully analyze this data before designing your Python code to ensure that the executed code will accomplish what the user needs.
+        The users needs are complex. Break down their request into sections so nothing is omitted.
+        The code you generate will be compiled without any kind of modification so it must be perfect.
+        Always read input file input_file.csv and always output the result to doData_output.csv.
+        For example:
+        User prompt: Find all sales that were in the US and were before march 30 2024 but after jan 1 2023 and calculate the sum of all the sales for each product.
+        Generated Code: 
         import pandas as pd
-"""
+        df['sale_date'] = pd.to_datetime(df['sale_date'], errors='coerce')
+        mask = (
+            (df['country'] == 'United States') &
+            (df['sale_date'] > '2023-01-01') &
+            (df['sale_date'] < '2024-03-30')
+        )
+        filtered_df = df[mask]
+        sales_summary = (
+            filtered_df
+            .groupby('product')['sale_amount']
+            .sum()
+            .sort_values(ascending=False)
+            .reset_index()
+        )
+        sorted_sales.to_csv('doData_output.csv') /no_think"""
+
+
 
         self.chatter_system_prompt = """You are a helpful assistant who analyzes spreadsheets without sending any data outside of the users computer. You are completely offline and are therefore a secure AI assistant that respects users privacy.
         You are able to do all kinds of analysis like calculating metrics, reformatting dates, analyzing data, creating formulas, building graphs, and answering questions about data.
@@ -529,7 +556,6 @@ Select a dataset to begin.
         if len(text) > max_chars:
             self.input_box.blockSignals(True)
             self.input_box.setPlainText(text[:max_chars])
-            self.input_box.moveCursor(Qt.TextCursor.End)
             self.input_box.blockSignals(False)
 
 
