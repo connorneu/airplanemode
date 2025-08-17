@@ -62,6 +62,7 @@ auth/
 Upload/
 __pycache__/
 
+tune/
 
 calc_package_size.py
 original_packages

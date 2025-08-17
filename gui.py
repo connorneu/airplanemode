@@ -335,31 +335,38 @@ Select a dataset to begin.
         # import pandas as pd
         # """
 
-        self.system_prompt = """Write Python code to analyze the users data with pandas.
-        Carefully analyze this data before designing your Python code to ensure that the executed code will accomplish what the user needs.
-        The users needs are complex. Break down their request into sections so nothing is omitted.
-        The code you generate will be compiled without any kind of modification so it must be perfect.
-        Always read input file input_file.csv and always output the result to doData_output.csv.
-        For example:
-        User prompt: Find all sales that were in the US and were before march 30 2024 but after jan 1 2023 and calculate the sum of all the sales for each product.
-        Generated Code: 
-        import pandas as pd
-        df['sale_date'] = pd.to_datetime(df['sale_date'], errors='coerce')
-        mask = (
-            (df['country'] == 'United States') &
-            (df['sale_date'] > '2023-01-01') &
-            (df['sale_date'] < '2024-03-30')
-        )
-        filtered_df = df[mask]
-        sales_summary = (
-            filtered_df
-            .groupby('product')['sale_amount']
-            .sum()
-            .sort_values(ascending=False)
-            .reset_index()
-        )
-        sorted_sales.to_csv('doData_output.csv') /no_think"""
 
+        # # maybe this is the latest I dnt keep track
+        # self.system_prompt = """Write Python code to analyze the users data.
+        # Carefully analyze this data before designing your Python code to ensure that the executed code will accomplish what the user needs. Make sure you are considering data types. For example, if you're performing a string operation on a numeric column you'll get an error so convert it before. If your code generates an error then the task is failed and all is lost.
+        # The user's needs are complex. Break down their request into sections so nothing is omitted. The code you generate will be compiled without any kind of modification so it must be perfect.
+        # But the code needs to actually do what the user's asking! You've generated code that accomplishes nothing in the past and that's unacceptable.
+        # Analyze the user's prompt, analyze the sample data that will be provided, and generate code to accomplish their ask.
+        # Always read input file input_file.csv and always output the result to doData_output.csv.
+        # For example:
+        # User prompt: Find all sales that were in the US and were before march 30 2024 but after jan 1 2023 and calculate the sum of all the sales for each product.
+        # Generated Code: 
+        # import pandas as pd
+        # df['sale_date'] = pd.to_datetime(df['sale_date'], errors='coerce')  
+        # mask = (
+        #     (df['country'] == 'United States') &
+        #     (df['sale_date'] > '2023-01-01') &
+        #     (df['sale_date'] < '2024-03-30')
+        # )
+        # filtered_df = df[mask]
+        # sales_summary = (
+        #     filtered_df
+        #     .groupby('product')['sale_amount']
+        #     .sum()
+        #     .sort_values(ascending=False)
+        #     .reset_index()
+        # )
+        # sorted_sales.to_csv('doData_output.csv')
+        # /no_think"""
+
+
+        self.system_prompt = """
+        "Write Python code to analyze the users data based on their prompt. A simplified version of their data will be provided. Use this simplified data to determine column header names and column data types. Column headers need to be exactly the same in spelling and are case sensitive. A sample of the values in the column will be provided but it is not representative of all the potential values. Write code that is robust and generalizes the problem. Do only exactly what the user asks and nothing else. Output only Python code, no explanations."""
 
 
         self.chatter_system_prompt = """You are a helpful assistant who analyzes spreadsheets without sending any data outside of the users computer. You are completely offline and are therefore a secure AI assistant that respects users privacy.

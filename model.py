@@ -30,31 +30,8 @@ retriever = None
 message_history_g = None
 
 
-SYS_INSTRUCTIONS = ("""Write Python code to analyze the users data with pandas.
-        Carefully analyze this data before designing your Python code to ensure that the executed code will accomplish what the user needs.
-        The users needs are complex. Break down their request into sections so nothing is omitted.
-        The code you generate will be compiled without any kind of modification so it must be perfect.
-        Always read input file input_file.csv and always output the result to doData_output.csv.
-        For example:
-        User prompt: Find all sales that were in the US and were before march 30 2024 but after jan 1 2023 and calculate the sum of all the sales for each product.
-        Generated Code: 
-        import pandas as pd
-        df['sale_date'] = pd.to_datetime(df['sale_date'], errors='coerce')
-        mask = (
-            (df['country'] == 'United States') &
-            (df['sale_date'] > '2023-01-01') &
-            (df['sale_date'] < '2024-03-30')
-        )
-        filtered_df = df[mask]
-        sales_summary = (
-            filtered_df
-            .groupby('product')['sale_amount']
-            .sum()
-            .sort_values(ascending=False)
-            .reset_index()
-        )
-        sorted_sales.to_csv('doData_output.csv') /no_think"""
-        )
+SYS_INSTRUCTIONS = """Write Python code to analyze the users data based on their prompt. A simplified version of their data will be provided. Use this simplified data to determine column header names and column data types. Column headers need to be exactly the same in spelling and are case sensitive. A sample of the values in the column will be provided but it is not representative of all the potential values. Write code that is robust and generalizes the problem. Do only exactly what the user asks and nothing else. Output only Python code, no explanations."""
+        
 
 
 def create_partial_file(d, p, n):
@@ -154,7 +131,7 @@ def is_fresh_start(message_history):
 
 def is_prompt_for_current_dataset(user_prompt, llm, current_columns, original_columns):
     message_history_check_columns = []
-    message_history_check_columns = update_messages(message_history_check_columns, 'system', "Are the column headers from this dataset likely to have all the data necessary to answer my question? Output only YES or NO. Dataset columns:{} Question: \"\"\"{}\"\"\"", [current_columns, user_prompt])
+    message_history_check_columns = update_messages(message_history_check_columns, 'system', "Are the column headers from this dataset likely to have all the data necessary to answer my question? Output only YES or NO. Dataset columns:{} Question: \"\"\"{}\"\"\" /no_think", [current_columns, user_prompt])
     firststart = time.time()
     response = llm.create_chat_completion(messages=message_history_check_columns,
                                             temperature=0.1)
@@ -182,6 +159,15 @@ def is_column_headers(llm, col_headers):
     return is_column_headers
 
 
+def render_chatml(messages):
+    # messages = [{"role": "...", "content": "..."}, ...]
+    parts = []
+    for m in messages:
+        parts.append(f"<|im_start|>{m['role']}\n{m['content']}<|im_end|>")
+    # add assistant tag to cue generation
+    return "\n".join(parts) + "\n<|im_start|>assistant\n"
+
+
 def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
     try:
         eval_attempts = 0
@@ -200,9 +186,24 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             return 'System Failure.'
         if is_fresh_start(message_history):
             print('fresh start')
-            #message_history = update_messages(message_history, 'system', "Write Python code to perform the analysis that the user asked for. User Statement: \"\"\"{}\"\"\"", input_task)
-            message_history = update_messages(message_history, 'user', "\"\"\"{}\"\"\"", input_task)
-            message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data in th markdown format. The code you write should execute correctly against this code. \"\"\"{}\"\"\"", markdown_df)
+            
+            #message_history = update_messages(message_history, 'user', "\"\"\"{}\"\"\"", input_task)
+            #message_history = update_messages(message_history, 'system', "This is the simplified representation of the users data in th markdown format. The code you write should execute correctly against this code. \"\"\"{}\"\"\"", markdown_df)
+            #message_history = update_messages(message_history, 'system', "User prompt: \"\"\"{}\"\"\"", input_task)
+            #message_history = [{
+            #    "role": "system",
+            #    "content": (f"{SYS_INSTRUCTIONS}\n"                            
+            #                f"SIMPLIFIED DATA IN MARKDOWN FORMAT:\"\"\"{markdown_df}\"\"\""
+            #                f"USER_TASK:\"\"\"{input_task}\"\"\"\n")
+            #}]
+
+
+            message_history = [
+                {"role": "system", "content": SYS_INSTRUCTIONS},
+                {"role": "user", "content": input_task},
+                {"role": "user", "content": f"Simplified data sample:\n {markdown_df}"}                
+            ]
+
             input_path = escape_filepath(input_path)
             output_path = escape_filepath(output_path)
             prev_path = escape_filepath(prev_path)
@@ -227,11 +228,24 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
             firststart = time.time()
             #calculate_history_length(message_history, markdown_df, input_task)
             #response = llm.create_chat_completion(messages=message_history, temperature=0.1)
-            response = llm.create_chat_completion(messages=message_history)
+            
+            
+            prompt = render_chatml(message_history)
+            response = llm.create_completion(
+                prompt=prompt,
+                temperature=0.1,
+                max_tokens = 4096,
+                stop=["<|im_end|>", "<|im_start|>"],  # don't wander into the next turn
+            )
+
+            #response = llm.create_chat_completion(messages=message_history, temperature=0)
+            
+            
             print("---First Response Time %s seconds ---" % (time.time() - firststart))
             print("Response:")
             print(response)
-            response_code = response['choices'][0]['message']['content']
+            #response_code = response['choices'][0]['message']['content']
+            response_code = response["choices"][0]["text"]
             print("response code")
             print(response_code)
             message_history = update_messages(message_history, 'assistant', response_code)
@@ -294,7 +308,7 @@ def run_model(user_input, llm, message_history, markdown_df, ui_g, work_dir):
         RuntimeError("There was an error processing your data. Please try again.")
 
 
-def security_check(code):
+def security_check(code):#
     badlines = ['import os', 'import sys', 'import shutil', 'import csv' ,'pathlib', 'import tempfile',
                  'import io', 'import gzip', 'import bz2', 'import lzma', 'import json', 'import pickle',
                  'import tarfile', 'import zipfile', 'import mmap', 'import subprocess', 'import sqlite3', 
@@ -528,9 +542,16 @@ def parse_after_think(code):
     return code
 
 
+def parse_after_python(code):
+    code = code.split("```python")[1]
+    return code
+
+
 def extract_python_only(code):
     #code = remove_triple_quote_comments(code)
-    code = parse_after_think(code)
+    #code = parse_after_think(code)
+    #code = parse_after_python(code)
+    code = code.replace('assistant\n', '')
     code = escape_tripq(code)
     code = escape_generated_filepaths(code)
     cleaned = ''
@@ -745,14 +766,16 @@ def load_model():
         #             verbose=False,
         #             threads=6)
         llm = Llama(
-
-            os.path.join(base_path, "models", "Qwen3-0.6B-Q8_0.gguf"),
+            #'./models/model.gguf',
+            '/home/kman/VS_Code/projects/tune_llm/qwen3_merged_f16.gguf',    
+            #os.path.join(base_path, "models", "Qwen3-0.6B-Q8_0.gguf"),
             n_ctx=4096,
             #n_batch=4096,
             #n_ubatch=4096,
             #verbose=False,
-            temperature=0.6, top_k=20, top_p=0.95, min_p=0)
+            temperature=0.1 #, top_p=0.5 #top_k=20, top_p=0.95, min_p=0)
             #threads=6)
+        )
                     
     import llama_cpp
     print(llama_cpp.llama_cpp._lib.llama_print_system_info().decode())
